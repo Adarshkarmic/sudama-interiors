@@ -1,0 +1,74 @@
+{% extends "invoices/base_billing.html" %}
+{% block title %}Business Settings — Sudama Enterprises{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-4xl space-y-5">
+  <div>
+    <h1 class="text-2xl font-semibold tracking-tight text-stone-900">Business Settings</h1>
+    <p class="mt-0.5 text-sm text-stone-500">Configure business details, invoice numbering, and defaults.</p>
+  </div>
+
+  <form method="post" class="space-y-6">
+    {% csrf_token %}
+    <section class="rounded-lg border border-stone-200 bg-white p-5">
+      <h2 class="mb-4 border-b border-stone-100 pb-2 text-sm font-semibold uppercase tracking-wide text-stone-900">Business Profile</h2>
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div class="sm:col-span-2">
+          <label class="mb-1 block text-xs font-medium text-stone-600">Business Name</label>
+          <input type="text" name="business_name" required value="{{ biz.business_name }}" class="w-full rounded-md border border-stone-300 px-3 py-2 text-sm" />
+        </div>
+        <div class="sm:col-span-2">
+          <label class="mb-1 block text-xs font-medium text-stone-600">Business Address</label>
+          <textarea name="address" rows="2" class="w-full rounded-md border border-stone-300 px-3 py-2 text-sm">{{ biz.address }}</textarea>
+        </div>
+        <div>
+          <label class="mb-1 block text-xs font-medium text-stone-600">Phone Number</label>
+          <input type="tel" name="phone" value="{{ biz.phone }}" class="w-full rounded-md border border-stone-300 px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="mb-1 block text-xs font-medium text-stone-600">WhatsApp Number</label>
+          <input type="tel" name="whatsapp" value="{{ biz.whatsapp }}" class="w-full rounded-md border border-stone-300 px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="mb-1 block text-xs font-medium text-stone-600">Email</label>
+          <input type="email" name="email" value="{{ biz.email }}" class="w-full rounded-md border border-stone-300 px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="mb-1 block text-xs font-medium text-stone-600">GSTIN (Optional)</label>
+          <input type="text" name="gstin" value="{{ biz.gstin }}" class="w-full rounded-md border border-stone-300 px-3 py-2 font-mono text-sm uppercase" />
+        </div>
+      </div>
+    </section>
+
+    <section class="rounded-lg border border-stone-200 bg-white p-5">
+      <h2 class="mb-4 border-b border-stone-100 pb-2 text-sm font-semibold uppercase tracking-wide text-stone-900">Invoice Numbering &amp; Defaults</h2>
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div>
+          <label class="mb-1 block text-xs font-medium text-stone-600">Invoice Prefix</label>
+          <input type="text" name="invoice_prefix" value="{{ biz.invoice_prefix }}" class="w-full rounded-md border border-stone-300 px-3 py-2 font-mono text-sm" />
+        </div>
+        <div>
+          <label class="mb-1 block text-xs font-medium text-stone-600">Next Sequence</label>
+          <input type="number" min="1" name="next_sequence" value="{{ biz.next_sequence }}" class="w-full rounded-md border border-stone-300 px-3 py-2 font-mono text-sm" />
+        </div>
+        <div class="sm:col-span-2">
+          <label class="mb-1 block text-xs font-medium text-stone-600">Default Declaration</label>
+          <textarea name="default_declaration" rows="2" class="w-full rounded-md border border-stone-300 px-3 py-2 text-sm">{{ biz.default_declaration }}</textarea>
+        </div>
+        <div>
+          <label class="mb-1 block text-xs font-medium text-stone-600">Authorised Signatory</label>
+          <input type="text" name="authorised_signatory" value="{{ biz.authorised_signatory }}" class="w-full rounded-md border border-stone-300 px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="mb-1 block text-xs font-medium text-stone-600">Bank / Payment Details</label>
+          <input type="text" name="bank_details" value="{{ biz.bank_details }}" class="w-full rounded-md border border-stone-300 px-3 py-2 text-sm" />
+        </div>
+      </div>
+    </section>
+
+    <div class="flex justify-end">
+      <button type="submit" class="rounded-md bg-stone-900 px-5 py-2.5 text-sm font-medium text-white hover:bg-stone-800">Save Business Settings</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,276 @@
+{% extends "invoices/base_billing.html" %}
+{% block title %}Create Invoice — Sudama Enterprises{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-6xl space-y-5">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-semibold tracking-tight text-stone-900">Create Invoice</h1>
+      <p class="mt-0.5 text-sm text-stone-500">Next server-assigned number: <span class="font-mono font-medium text-stone-800">{{ next_number }}</span></p>
+    </div>
+  </div>
+
+  {% if error %}
+    <div class="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{{ error }}</div>
+  {% endif %}
+
+  <form method="post" id="invoice-form" class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+    {% csrf_token %}
+    <div class="space-y-6 lg:col-span-2">
+      <!-- A. Invoice Info -->
+      <section class="rounded-lg border border-stone-200 bg-white p-5">
+        <h2 class="mb-4 border-b border-stone-100 pb-2 text-sm font-semibold uppercase tracking-wide text-stone-900">A. Invoice Information</h2>
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div>
+            <label class="mb-1 block text-xs font-medium text-stone-600">Invoice Number</label>
+            <input type="text" readonly value="{{ next_number }}" class="w-full rounded-md border border-stone-200 bg-stone-50 px-3 py-2 font-mono text-sm text-stone-700" />
+          </div>
+          <div>
+            <label class="mb-1 block text-xs font-medium text-stone-600">Invoice Date *</label>
+            <input type="date" name="invoice_date" required value="{{ today }}" class="w-full rounded-md border border-stone-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="mb-1 block text-xs font-medium text-stone-600">Due Date (Optional)</label>
+            <input type="date" name="due_date" class="w-full rounded-md border border-stone-300 px-3 py-2 text-sm" />
+          </div>
+        </div>
+      </section>
+
+      <!-- B. Customer Info -->
+      <section class="rounded-lg border border-stone-200 bg-white p-5">
+        <h2 class="mb-4 border-b border-stone-100 pb-2 text-sm font-semibold uppercase tracking-wide text-stone-900">B. Customer / Party Information</h2>
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div class="sm:col-span-2">
+            <label class="mb-1 block text-xs font-medium text-stone-600">Customer / Party Name *</label>
+            <input type="text" name="customer_name" required placeholder="e.g. Principal MRM College" class="w-full rounded-md border border-stone-300 px-3 py-2 text-sm" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="mb-1 block text-xs font-medium text-stone-600">Address</label>
+            <textarea name="customer_address" rows="2" class="w-full rounded-md border border-stone-300 px-3 py-2 text-sm"></textarea>
+          </div>
+          <div>
+            <label class="mb-1 block text-xs font-medium text-stone-600">City</label>
+            <input type="text" name="customer_city" class="w-full rounded-md border border-stone-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="mb-1 block text-xs font-medium text-stone-600">Phone / WhatsApp Number</label>
+            <input type="tel" name="customer_phone" class="w-full rounded-md border border-stone-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="mb-1 block text-xs font-medium text-stone-600">GSTIN (Optional)</label>
+            <input type="text" name="customer_gstin" class="w-full rounded-md border border-stone-300 px-3 py-2 font-mono text-sm uppercase" />
+          </div>
+        </div>
+      </section>
+
+      <!-- C. Items -->
+      <section class="rounded-lg border border-stone-200 bg-white p-5">
+        <div class="mb-4 flex items-center justify-between border-b border-stone-100 pb-2">
+          <h2 class="text-sm font-semibold uppercase tracking-wide text-stone-900">C. Product / Service Details</h2>
+          <button type="button" id="add-item-btn" class="rounded-md border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-800 hover:bg-stone-50">+ Add Item</button>
+        </div>
+
+        <datalist id="unit-options">
+          <option value="PCS"></option><option value="SQF"></option><option value="SQM"></option>
+          <option value="KG"></option><option value="SET"></option><option value="NOS"></option>
+          <option value="MTR"></option><option value="BOX"></option>
+        </datalist>
+
+        <div id="items-container" class="space-y-4">
+          <div class="item-row rounded-md border border-stone-200 bg-stone-50/50 p-3.5">
+            <div class="mb-2 flex items-center justify-between">
+              <span class="item-label text-xs font-semibold text-stone-500">Item #1</span>
+              <button type="button" class="remove-item-btn text-xs text-stone-500 hover:text-red-700">Remove</button>
+            </div>
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-12">
+              <div class="sm:col-span-12">
+                <label class="mb-1 block text-xs font-medium text-stone-600">Description of Goods *</label>
+                <textarea name="item_description[]" rows="2" required class="w-full rounded-md border border-stone-300 bg-white px-3 py-1.5 text-sm"></textarea>
+              </div>
+              <div class="sm:col-span-2">
+                <label class="mb-1 block text-xs font-medium text-stone-600">Quantity *</label>
+                <input type="number" name="item_quantity[]" step="0.01" min="0.01" value="1" required class="item-qty w-full rounded-md border border-stone-300 bg-white px-2.5 py-1.5 text-sm tabular-nums" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="mb-1 block text-xs font-medium text-stone-600">Unit</label>
+                <input type="text" name="item_unit[]" list="unit-options" value="PCS" class="item-unit w-full rounded-md border border-stone-300 bg-white px-2.5 py-1.5 text-sm uppercase" />
+              </div>
+              <div class="sm:col-span-3">
+                <label class="mb-1 block text-xs font-medium text-stone-600">Rate (₹) *</label>
+                <input type="number" name="item_rate[]" step="0.01" min="0" value="0" required class="item-rate w-full rounded-md border border-stone-300 bg-white px-2.5 py-1.5 text-sm tabular-nums" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="mb-1 block text-xs font-medium text-stone-600">Per</label>
+                <input type="text" name="item_per[]" value="PCS" class="item-per w-full rounded-md border border-stone-300 bg-white px-2.5 py-1.5 text-sm uppercase" />
+              </div>
+              <div class="sm:col-span-1">
+                <label class="mb-1 block text-xs font-medium text-stone-600">Disc %</label>
+                <input type="number" name="item_discount[]" step="0.01" min="0" max="100" value="0" class="item-disc w-full rounded-md border border-stone-300 bg-white px-2 py-1.5 text-sm tabular-nums" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="mb-1 block text-xs font-medium text-stone-600">Amount</label>
+                <div class="item-amount rounded-md border border-stone-200 bg-stone-100 px-2.5 py-1.5 text-right text-sm font-semibold tabular-nums">₹ 0.00</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- E. Additional Info -->
+      <section class="rounded-lg border border-stone-200 bg-white p-5">
+        <h2 class="mb-4 border-b border-stone-100 pb-2 text-sm font-semibold uppercase tracking-wide text-stone-900">E. Additional Information</h2>
+        <div class="space-y-4">
+          <div>
+            <label class="mb-1 block text-xs font-medium text-stone-600">Declaration</label>
+            <textarea name="declaration" rows="2" class="w-full rounded-md border border-stone-300 px-3 py-2 text-sm">{{ biz.default_declaration }}</textarea>
+          </div>
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label class="mb-1 block text-xs font-medium text-stone-600">Authorised Signatory</label>
+              <input type="text" name="authorised_signatory" value="{{ biz.authorised_signatory }}" class="w-full rounded-md border border-stone-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="mb-1 block text-xs font-medium text-stone-600">Notes (Optional)</label>
+              <input type="text" name="notes" class="w-full rounded-md border border-stone-300 px-3 py-2 text-sm" />
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- D. Summary -->
+    <div>
+      <section class="sticky top-6 rounded-lg border border-stone-200 bg-white p-5 space-y-3 text-sm">
+        <h2 class="border-b border-stone-100 pb-2 text-sm font-semibold uppercase tracking-wide text-stone-900">D. Invoice Summary</h2>
+        <div class="flex justify-between text-stone-600">
+          <span>Total Quantity</span>
+          <span id="sum-qty" class="font-medium tabular-nums text-stone-900">1.00</span>
+        </div>
+        <div class="flex justify-between text-stone-600">
+          <span>Subtotal</span>
+          <span id="sum-subtotal" class="font-medium tabular-nums text-stone-900">₹ 0.00</span>
+        </div>
+        <div class="rounded-md border border-stone-200 bg-stone-50 p-3 space-y-2">
+          <label class="flex cursor-pointer items-center justify-between">
+            <span class="text-xs font-medium text-stone-700">Enable GST / Tax</span>
+            <input type="checkbox" name="gst_enabled" id="gst-enabled" class="h-4 w-4" />
+          </label>
+          <div id="gst-box" class="hidden space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs text-stone-600">GST Rate (%)</span>
+              <input type="number" name="gst_rate" id="gst-rate" step="0.01" min="0" max="100" value="18" class="w-24 rounded border border-stone-300 bg-white px-2 py-1 text-right text-sm tabular-nums" />
+            </div>
+            <div class="flex justify-between text-xs text-stone-600">
+              <span>GST Amount</span>
+              <span id="sum-gst" class="font-medium tabular-nums text-stone-900">₹ 0.00</span>
+            </div>
+          </div>
+        </div>
+        <div class="flex justify-between border-t border-stone-200 pt-3 text-base font-semibold text-stone-900">
+          <span>Grand Total</span>
+          <span id="sum-grand" class="tabular-nums">₹ 0.00</span>
+        </div>
+        <div class="space-y-3 border-t border-stone-200 pt-3">
+          <div>
+            <label class="mb-1 block text-xs font-medium text-stone-600">Previous Balance (₹)</label>
+            <input type="number" name="previous_balance" id="prev-bal" step="0.01" value="0" class="w-full rounded-md border border-stone-300 px-3 py-1.5 text-right text-sm tabular-nums" />
+          </div>
+          <div>
+            <label class="mb-1 block text-xs font-medium text-stone-600">Amount Paid (₹)</label>
+            <input type="number" name="amount_paid" id="amt-paid" step="0.01" min="0" value="0" class="w-full rounded-md border border-stone-300 px-3 py-1.5 text-right text-sm tabular-nums" />
+          </div>
+          <div class="flex justify-between border-t border-stone-200 pt-2.5 font-semibold text-stone-900">
+            <span>Current Balance</span>
+            <span id="sum-balance" class="tabular-nums">₹ 0.00 Dr</span>
+          </div>
+        </div>
+        <button type="submit" id="save-btn" class="mt-4 w-full rounded-md bg-stone-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-stone-800">Save Invoice</button>
+      </section>
+    </div>
+  </form>
+</div>
+
+<script>
+(function() {
+  const container = document.getElementById("items-container");
+  const addBtn = document.getElementById("add-item-btn");
+  const gstCheck = document.getElementById("gst-enabled");
+  const gstBox = document.getElementById("gst-box");
+  const gstRateEl = document.getElementById("gst-rate");
+  const prevBalEl = document.getElementById("prev-bal");
+  const amtPaidEl = document.getElementById("amt-paid");
+  const form = document.getElementById("invoice-form");
+  const saveBtn = document.getElementById("save-btn");
+
+  const inFmt = new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const r2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+  const fmtINR = (n) => (n < 0 ? "-₹ " + inFmt.format(Math.abs(r2(n))) : "₹ " + inFmt.format(r2(n)));
+
+  function recalc() {
+    let totalQty = 0;
+    let subtotal = 0;
+    const rows = container.querySelectorAll(".item-row");
+    rows.forEach((row, idx) => {
+      row.querySelector(".item-label").textContent = "Item #" + (idx + 1);
+      const q = Math.max(0, parseFloat(row.querySelector(".item-qty").value) || 0);
+      const r = Math.max(0, parseFloat(row.querySelector(".item-rate").value) || 0);
+      const d = Math.min(100, Math.max(0, parseFloat(row.querySelector(".item-disc").value) || 0));
+      const gross = r2(q * r);
+      const amt = r2(gross - r2(gross * (d / 100)));
+      row.querySelector(".item-amount").textContent = fmtINR(amt);
+      totalQty = r2(totalQty + q);
+      subtotal = r2(subtotal + amt);
+    });
+
+    const gstOn = gstCheck.checked;
+    gstBox.classList.toggle("hidden", !gstOn);
+    const gstRate = gstOn ? Math.max(0, parseFloat(gstRateEl.value) || 0) : 0;
+    const gstAmt = gstOn ? r2(subtotal * (gstRate / 100)) : 0;
+    const grand = r2(subtotal + gstAmt);
+    const prev = r2(parseFloat(prevBalEl.value) || 0);
+    const paid = Math.max(0, r2(parseFloat(amtPaidEl.value) || 0));
+    const bal = r2(prev + grand - paid);
+
+    document.getElementById("sum-qty").textContent = totalQty.toFixed(2);
+    document.getElementById("sum-subtotal").textContent = fmtINR(subtotal);
+    document.getElementById("sum-gst").textContent = fmtINR(gstAmt);
+    document.getElementById("sum-grand").textContent = fmtINR(grand);
+    document.getElementById("sum-balance").textContent = fmtINR(Math.abs(bal)) + (bal >= 0 ? " Dr" : " Cr");
+  }
+
+  addBtn.addEventListener("click", function() {
+    const first = container.querySelector(".item-row");
+    const clone = first.cloneNode(true);
+    clone.querySelector("textarea").value = "";
+    clone.querySelector(".item-qty").value = "1";
+    clone.querySelector(".item-unit").value = "PCS";
+    clone.querySelector(".item-rate").value = "0";
+    clone.querySelector(".item-per").value = "PCS";
+    clone.querySelector(".item-disc").value = "0";
+    container.appendChild(clone);
+    recalc();
+  });
+
+  container.addEventListener("click", function(e) {
+    if (e.target.classList.contains("remove-item-btn")) {
+      const rows = container.querySelectorAll(".item-row");
+      if (rows.length > 1) {
+        e.target.closest(".item-row").remove();
+        recalc();
+      }
+    }
+  });
+
+  container.addEventListener("input", recalc);
+  [gstCheck, gstRateEl, prevBalEl, amtPaidEl].forEach((el) => el.addEventListener("input", recalc));
+  gstCheck.addEventListener("change", recalc);
+
+  form.addEventListener("submit", function() {
+    saveBtn.disabled = true;
+    saveBtn.textContent = "Saving Invoice...";
+  });
+
+  recalc();
+})();
+</script>
+{% endblock %}

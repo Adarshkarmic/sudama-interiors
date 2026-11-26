@@ -1,0 +1,226 @@
+{% extends "invoices/base_billing.html" %}
+{% load invoice_filters %}
+{% block title %}{{ invoice.invoice_number }} — Sudama Enterprises{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-5xl print:max-w-none">
+  <!-- Actions Bar -->
+  <div class="no-print mb-6 space-y-3">
+    <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-stone-200 bg-white px-4 py-3">
+      <div class="flex items-center gap-3">
+        <a href="{% url 'invoices:list' %}" class="rounded-md border border-stone-200 px-3 py-1.5 text-sm font-medium text-stone-700 hover:bg-stone-50">&larr; All Invoices</a>
+        <div>
+          <div class="text-sm font-semibold text-stone-900">{{ invoice.invoice_number }}</div>
+          <div class="text-xs text-stone-500">{{ invoice.customer_name }}</div>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <a href="{% url 'invoices:pdf' invoice.pk %}" class="rounded-md bg-stone-900 px-3.5 py-2 text-sm font-medium text-white hover:bg-stone-800">Download PDF</a>
+        <button type="button" onclick="window.print()" class="rounded-md border border-stone-300 bg-white px-3.5 py-2 text-sm font-medium text-stone-800 hover:bg-stone-50">Print Invoice</button>
+        <button type="button" id="wa-share-btn" class="rounded-md bg-emerald-700 px-3.5 py-2 text-sm font-medium text-white hover:bg-emerald-800">Share via WhatsApp</button>
+      </div>
+    </div>
+    <div id="share-notice" class="hidden rounded-md border border-stone-300 bg-white px-4 py-2.5 text-sm text-stone-800"></div>
+  </div>
+
+  <!-- A4 Sheet -->
+  <div id="invoice-a4-sheet" class="mx-auto w-full max-w-[210mm] bg-white text-black shadow-sm ring-1 ring-stone-300" style="min-height:297mm;padding:12.7mm;font-family:Arial,Helvetica,sans-serif;">
+    <div class="flex min-h-[271mm] flex-col justify-between text-[12px] leading-snug text-black">
+      <div class="flex flex-1 flex-col">
+        <div class="flex items-start justify-between text-[12.5px]">
+          <div>Invoice No. <strong>{{ invoice.invoice_number }}</strong></div>
+          <div class="text-right">
+            <div>Dated <strong>{{ invoice.invoice_date|inv_date }}</strong></div>
+            {% if invoice.due_date %}<div class="text-[10.5px]">Due: {{ invoice.due_date|inv_date }}</div>{% endif %}
+          </div>
+        </div>
+
+        <div class="mt-3 text-center">
+          <h1 class="text-[18px] font-bold uppercase tracking-wide">{{ invoice.business_name|default:"SUDAMA ENTERPRISES" }}</h1>
+          {% if invoice.business_address or invoice.business_phone or invoice.business_email or invoice.business_gstin %}
+            <p class="mt-0.5 text-[10.5px] text-neutral-800">
+              {% if invoice.business_address %}{{ invoice.business_address }}{% endif %}
+              {% if invoice.business_phone %} | Ph: {{ invoice.business_phone }}{% endif %}
+              {% if invoice.business_email %} | {{ invoice.business_email }}{% endif %}
+              {% if invoice.business_gstin %} | GSTIN: {{ invoice.business_gstin }}{% endif %}
+            </p>
+          {% endif %}
+        </div>
+
+        <div class="mt-3 flex justify-center">
+          <div class="flex w-full max-w-[360px] gap-2 text-[12px]">
+            <span class="shrink-0">Party :</span>
+            <div>
+              <div class="font-bold uppercase">{{ invoice.customer_name }}</div>
+              {% if invoice.customer_address %}<div class="whitespace-pre-line uppercase">{{ invoice.customer_address }}</div>{% endif %}
+              {% if invoice.customer_city %}<div class="underline uppercase">{{ invoice.customer_city }}</div>{% endif %}
+              {% if invoice.customer_phone or invoice.customer_gstin %}
+                <div class="mt-0.5 text-[10.5px]">
+                  {% if invoice.customer_phone %}Ph: {{ invoice.customer_phone }}{% endif %}
+                  {% if invoice.customer_gstin %} {% if invoice.customer_phone %}| {% endif %}GSTIN: {{ invoice.customer_gstin }}{% endif %}
+                </div>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-4 flex flex-1 flex-col border border-black">
+          <table class="w-full flex-1 border-collapse text-[11.5px]">
+            <thead>
+              <tr class="border-b border-black text-center font-normal">
+                <th class="w-[42px] border-r border-black px-1 py-1.5 font-normal">Sl<br/>No.</th>
+                <th class="border-r border-black px-2 py-1.5 font-normal">Description of Goods</th>
+                <th class="w-[92px] border-r border-black px-2 py-1.5 font-normal">Quantity</th>
+                <th class="w-[78px] border-r border-black px-2 py-1.5 font-normal">Rate</th>
+                <th class="w-[50px] border-r border-black px-1 py-1.5 font-normal">per</th>
+                <th class="w-[52px] border-r border-black px-1 py-1.5 font-normal">Disc. %</th>
+                <th class="w-[88px] px-2 py-1.5 font-normal">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in invoice.items.all %}
+                <tr class="align-top">
+                  <td class="border-r border-black px-1 py-1.5 text-center">{{ forloop.counter }}</td>
+                  <td class="border-r border-black px-2 py-1.5 font-bold whitespace-pre-wrap">{{ item.description }}</td>
+                  <td class="border-r border-black px-2 py-1.5 text-right font-bold tabular-nums">{{ item.quantity|num_in }} {{ item.unit }}</td>
+                  <td class="border-r border-black px-2 py-1.5 text-right tabular-nums">{{ item.rate|num_in }}</td>
+                  <td class="border-r border-black px-1 py-1.5 text-center">{{ item.per }}</td>
+                  <td class="border-r border-black px-1 py-1.5 text-right tabular-nums">{% if item.discount_percent > 0 %}{{ item.discount_percent|num_in }}%{% endif %}</td>
+                  <td class="px-2 py-1.5 text-right font-bold tabular-nums">{{ item.amount|num_in }}</td>
+                </tr>
+              {% endfor %}
+              <tr class="h-full">
+                <td class="border-r border-black"></td><td class="border-r border-black"></td><td class="border-r border-black"></td><td class="border-r border-black"></td><td class="border-r border-black"></td><td class="border-r border-black"></td><td></td>
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr class="border-t border-black font-bold">
+                <td class="border-r border-black px-1 py-1.5"></td>
+                <td class="border-r border-black px-2 py-1.5 text-right font-normal">Total</td>
+                <td class="border-r border-black px-2 py-1.5 text-right tabular-nums">{{ invoice.total_quantity|num_in }}</td>
+                <td class="border-r border-black px-2 py-1.5"></td>
+                <td class="border-r border-black px-1 py-1.5"></td>
+                <td colspan="2" class="px-2 py-1.5 text-right tabular-nums">{{ invoice.grand_total|inr }}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+
+      <div class="mt-2">
+        {% if invoice.gst_enabled %}
+          <div class="mb-1 text-right text-[11px] tabular-nums">
+            Subtotal: {{ invoice.subtotal|inr }} | GST ({{ invoice.gst_rate|num_in }}%): {{ invoice.gst_amount|inr }} | <strong>Grand Total: {{ invoice.grand_total|inr }}</strong>
+          </div>
+        {% endif %}
+
+        <div class="flex items-start justify-between text-[11px]">
+          <span>Amount Chargeable (in words)</span>
+          <span class="italic">E. &amp; O.E</span>
+        </div>
+
+        <div class="mt-0.5 flex items-start justify-between gap-4">
+          <div class="max-w-[54%] text-[12px] font-bold">{{ invoice.grand_total|inr_words }}</div>
+          <div class="w-[42%] text-[11.5px]">
+            <div class="flex justify-between">
+              <span>Previous Balance:</span>
+              <span class="tabular-nums">{% if invoice.previous_balance != 0 %}{{ invoice.previous_balance|inr }}{% endif %}</span>
+            </div>
+            {% if invoice.amount_paid > 0 %}
+              <div class="mt-0.5 flex justify-between">
+                <span>Amount Paid:</span>
+                <span class="tabular-nums">{{ invoice.amount_paid|inr }}</span>
+              </div>
+            {% endif %}
+            <div class="mt-0.5 flex justify-between">
+              <span>Current Balance :</span>
+              <span class="font-bold tabular-nums">{{ invoice.current_balance|abs_val|inr }} {% if invoice.current_balance >= 0 %}Dr{% else %}Cr{% endif %}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-5 flex items-end justify-between gap-6">
+          <div class="max-w-[55%] text-[10.5px]">
+            <div class="underline">Declaration</div>
+            <p class="mt-0.5 leading-snug">{{ invoice.declaration }}</p>
+            {% if invoice.bank_details %}<p class="mt-1 text-[10px]">Bank: {{ invoice.bank_details }}</p>{% endif %}
+            {% if invoice.notes %}<p class="mt-1 text-[10px] italic">Note: {{ invoice.notes }}</p>{% endif %}
+          </div>
+          <div class="text-right text-[11.5px]">
+            <div class="font-bold">for {{ invoice.business_name|default:"SUDAMA ENTERPRISES" }}</div>
+            <div class="mt-8 text-[11px]">{{ invoice.authorised_signatory }}</div>
+          </div>
+        </div>
+
+        <div class="mt-4 text-center text-[11px] underline">This is a Computer Generated Invoice</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  {% if auto_print %}
+    setTimeout(function() { window.print(); }, 250);
+  {% endif %}
+
+  const btn = document.getElementById("wa-share-btn");
+  const notice = document.getElementById("share-notice");
+  if (!btn) return;
+
+  btn.addEventListener("click", async function() {
+    btn.disabled = true;
+    btn.textContent = "Preparing...";
+    notice.classList.add("hidden");
+    try {
+      const pdfUrl = "{% url 'invoices:pdf' invoice.pk %}";
+      const res = await fetch(pdfUrl, { cache: "no-store" });
+      if (!res.ok) throw new Error("Failed to fetch PDF.");
+      const blob = await res.blob();
+      const filename = "{{ invoice.invoice_number|escapejs }}.pdf";
+      const file = new File([blob], filename, { type: "application/pdf" });
+      const text = [
+        "*{{ invoice.business_name|escapejs }}*",
+        "Invoice No: *{{ invoice.invoice_number|escapejs }}*",
+        "Date: {{ invoice.invoice_date|inv_date|escapejs }}",
+        "Party: {{ invoice.customer_name|escapejs }}",
+        "Total: {{ invoice.grand_total|inr|escapejs }}"
+      ].join("\n");
+
+      if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ title: "Invoice {{ invoice.invoice_number|escapejs }}", text: text, files: [file] });
+        notice.textContent = "Invoice PDF shared via device share sheet.";
+        notice.classList.remove("hidden");
+      } else {
+        const dlUrl = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = dlUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(dlUrl), 1000);
+
+        const rawPhone = "{{ invoice.customer_phone|escapejs }}".replace(/\D/g, "");
+        const waPhone = rawPhone.length === 10 ? "91" + rawPhone : rawPhone;
+        const waUrl = waPhone
+          ? "https://wa.me/" + waPhone + "?text=" + encodeURIComponent(text)
+          : "https://wa.me/?text=" + encodeURIComponent(text);
+        window.open(waUrl, "_blank", "noopener,noreferrer");
+
+        notice.textContent = 'Direct PDF attachment is not supported by this browser. "' + filename + '" has been downloaded—please attach it manually in WhatsApp.';
+        notice.classList.remove("hidden");
+      }
+    } catch (err) {
+      if (err && err.name !== "AbortError") {
+        notice.textContent = err.message || "Failed to share invoice.";
+        notice.classList.remove("hidden");
+      }
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Share via WhatsApp";
+    }
+  });
+})();
+</script>
+{% endblock %}

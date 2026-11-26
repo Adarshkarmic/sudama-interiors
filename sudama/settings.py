@@ -50,6 +50,7 @@ INSTALLED_APPS = [
 
     'core',
     'services',
+    'invoices',
 ]
 
 # MIDDLEWARE
@@ -86,7 +87,15 @@ TEMPLATES = [
 WSGI_APPLICATION = 'sudama.wsgi.application'
 
 # DATABASE
-if os.environ.get('VERCEL') == '1':
+if os.environ.get('DATABASE_URL'):
+    DATABASES = {
+        'default': dj_database_url.config(
+            default=os.environ['DATABASE_URL'],
+            conn_max_age=600,
+            ssl_require=os.environ.get('VERCEL') == '1',
+        )
+    }
+elif os.environ.get('VERCEL') == '1':
     db_path = Path('/tmp/db.sqlite3')
     original_db = BASE_DIR / 'db.sqlite3'
     if original_db.exists() and not db_path.exists():

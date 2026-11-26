@@ -1,0 +1,64 @@
+{% extends "invoices/base_billing.html" %}
+{% load invoice_filters %}
+{% block title %}All Invoices — Sudama Enterprises{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-6xl space-y-5">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-semibold tracking-tight text-stone-900">All Invoices</h1>
+      <p class="mt-0.5 text-sm text-stone-500">Search, view, download PDF, print, or share saved invoices.</p>
+    </div>
+    <a href="{% url 'invoices:create' %}" class="rounded-md bg-stone-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-stone-800">+ Create Invoice</a>
+  </div>
+
+  <form method="get" class="grid grid-cols-1 gap-3 rounded-lg border border-stone-200 bg-white p-4 sm:grid-cols-12">
+    <input type="search" name="q" value="{{ q }}" placeholder="Search by invoice no. or customer name..." class="sm:col-span-5 rounded-md border border-stone-300 px-3 py-2 text-sm" />
+    <input type="date" name="date_from" value="{{ date_from }}" aria-label="From date" class="sm:col-span-3 rounded-md border border-stone-300 px-3 py-2 text-sm" />
+    <input type="date" name="date_to" value="{{ date_to }}" aria-label="To date" class="sm:col-span-3 rounded-md border border-stone-300 px-3 py-2 text-sm" />
+    <button type="submit" class="sm:col-span-1 rounded-md bg-stone-900 px-3 py-2 text-xs font-medium text-white hover:bg-stone-800">Filter</button>
+  </form>
+
+  <div class="overflow-hidden rounded-lg border border-stone-200 bg-white">
+    {% if invoices %}
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead class="border-b border-stone-200 bg-stone-50 text-xs font-medium uppercase text-stone-500">
+            <tr>
+              <th class="px-4 py-3">Invoice No.</th>
+              <th class="px-4 py-3">Date</th>
+              <th class="px-4 py-3">Customer / Party</th>
+              <th class="px-4 py-3 text-right">Total</th>
+              <th class="px-4 py-3 text-right">Balance</th>
+              <th class="px-4 py-3 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-stone-200">
+            {% for inv in invoices %}
+              <tr class="hover:bg-stone-50">
+                <td class="px-4 py-3.5 font-mono font-medium"><a href="{% url 'invoices:detail' inv.pk %}" class="hover:underline">{{ inv.invoice_number }}</a></td>
+                <td class="px-4 py-3.5 text-stone-600 whitespace-nowrap">{{ inv.invoice_date|inv_date }}</td>
+                <td class="px-4 py-3.5">
+                  <div class="font-medium text-stone-900">{{ inv.customer_name }}</div>
+                  {% if inv.customer_city or inv.customer_phone %}
+                    <div class="text-xs text-stone-500">{{ inv.customer_city }} {% if inv.customer_phone %}• {{ inv.customer_phone }}{% endif %}</div>
+                  {% endif %}
+                </td>
+                <td class="px-4 py-3.5 text-right font-medium tabular-nums">{{ inv.grand_total|inr }}</td>
+                <td class="px-4 py-3.5 text-right tabular-nums text-stone-700">{{ inv.current_balance|inr }}</td>
+                <td class="px-4 py-3.5 text-right space-x-1.5 whitespace-nowrap">
+                  <a href="{% url 'invoices:detail' inv.pk %}" class="rounded border border-stone-200 px-2.5 py-1 text-xs font-medium text-stone-700 hover:bg-stone-100">View</a>
+                  <a href="{% url 'invoices:pdf' inv.pk %}" class="rounded border border-stone-200 px-2.5 py-1 text-xs font-medium text-stone-700 hover:bg-stone-100">PDF</a>
+                  <a href="{% url 'invoices:detail' inv.pk %}?print=1" class="rounded border border-stone-200 px-2.5 py-1 text-xs font-medium text-stone-700 hover:bg-stone-100">Print</a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="px-6 py-12 text-center text-sm text-stone-500">No invoices found.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
