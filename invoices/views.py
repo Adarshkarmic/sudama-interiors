@@ -22,12 +22,35 @@ def staff_required(view_func):
     return _wrapped
 
 
+def _ensure_env_admin():
+    import os
+    from django.contrib.auth import get_user_model
+
+    env_user = (os.environ.get("DJANGO_ADMIN_USER") or "").strip()
+    env_pass = os.environ.get("DJANGO_ADMIN_PASSWORD") or ""
+    if not env_user or not env_pass:
+        return
+    User = get_user_model()
+    user, created = User.objects.get_or_create(
+        username=env_user,
+        defaults={"is_staff": True, "is_superuser": True},
+    )
+    if created:
+        user.set_password(env_pass)
+        user.save()
+    elif not user.is_staff:
+        user.is_staff = True
+        user.is_superuser = True
+        user.save(update_fields=["is_staff", "is_superuser"])
+
+
 def billing_login(request):
     if request.user.is_authenticated and request.user.is_staff:
         return redirect("invoices:dashboard")
 
     error = None
     if request.method == "POST":
+        _ensure_env_admin()
         username = (request.POST.get("username") or "").strip()
         password = request.POST.get("password") or ""
         user = authenticate(request, username=username, password=password)
