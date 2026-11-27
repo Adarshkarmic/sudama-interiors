@@ -259,6 +259,10 @@ def create_invoice(request):
                     due_dt = date.fromisoformat(due_date_str)
                 except ValueError:
                     due_dt = None
+            if due_dt and due_dt < inv_date:
+                error = "Due Date cannot be earlier than Invoice Date."
+
+        if not error:
 
             gst_enabled = form_data["gst_enabled"]
             gst_rate = (

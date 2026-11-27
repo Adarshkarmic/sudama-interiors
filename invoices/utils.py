@@ -330,11 +330,30 @@ def generate_invoice_pdf(invoice) -> bytes:
     for w in col_w:
         col_x.append(col_x[-1] + w)
 
+    items = list(invoice.items.all())
+    item_dicts = [
+        {
+            "quantity": it.quantity,
+            "rate": it.rate,
+            "discount_percent": it.discount_percent,
+            "unit": it.unit,
+        }
+        for it in items
+    ]
+    totals = calculate_invoice_totals(
+        items=item_dicts,
+        gst_enabled=invoice.gst_enabled,
+        gst_rate=invoice.gst_rate,
+        previous_balance=invoice.previous_balance,
+        amount_paid=invoice.amount_paid,
+    )
+    show_breakdown = invoice.gst_enabled or totals["total_discount"] > 0
+
     header_h = 9.0
     total_row_h = 7.5
     footer_h = (
         52.0
-        + (7.0 if invoice.gst_enabled else 0.0)
+        + (7.0 if show_breakdown else 0.0)
         + (5.0 if invoice.amount_paid > 0 else 0.0)
         + (8.0 if (invoice.notes or invoice.bank_details) else 0.0)
     )
@@ -371,7 +390,6 @@ def generate_invoice_pdf(invoice) -> bytes:
     table_body_start = draw_table_header(y)
     cur_y = table_body_start + 1.5
 
-    items = list(invoice.items.all())
     for idx, item in enumerate(items, start=1):
         pdf.set_font("Noto", "B", 8.8)
         lines = pdf.multi_cell(col_w[1] - 2, 4.2, item.description, dry_run=True, output="LINES")
