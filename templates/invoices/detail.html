@@ -24,7 +24,8 @@
   </div>
 
   <!-- A4 Sheet -->
-  <div id="invoice-a4-sheet" class="mx-auto w-full max-w-[210mm] bg-white text-black shadow-sm ring-1 ring-stone-300" style="min-height:297mm;padding:12.7mm;font-family:Arial,Helvetica,sans-serif;">
+  <div class="overflow-x-auto pb-6 print:overflow-visible print:pb-0">
+  <div id="invoice-a4-sheet" class="mx-auto w-full min-w-[680px] max-w-[210mm] bg-white text-black shadow-sm ring-1 ring-stone-300 print:min-w-0" style="min-height:297mm;padding:12.7mm;font-family:Arial,Helvetica,sans-serif;">
     <div class="flex min-h-[271mm] flex-col justify-between text-[12px] leading-snug text-black">
       <div class="flex flex-1 flex-col">
         <div class="flex items-start justify-between text-[12.5px]">
@@ -97,7 +98,7 @@
               <tr class="border-t border-black font-bold">
                 <td class="border-r border-black px-1 py-1.5"></td>
                 <td class="border-r border-black px-2 py-1.5 text-right font-normal">Total</td>
-                <td class="border-r border-black px-2 py-1.5 text-right tabular-nums">{{ invoice.total_quantity|num_in }}</td>
+                <td class="border-r border-black px-2 py-1.5 text-right tabular-nums">{% with cu=invoice.items.all|compatible_unit %}{% if cu %}{{ invoice.total_quantity|num_in }} {{ cu }}{% else %}—{% endif %}{% endwith %}</td>
                 <td class="border-r border-black px-2 py-1.5"></td>
                 <td class="border-r border-black px-1 py-1.5"></td>
                 <td colspan="2" class="px-2 py-1.5 text-right tabular-nums">{{ invoice.grand_total|inr }}</td>
@@ -134,7 +135,7 @@
             {% endif %}
             <div class="mt-0.5 flex justify-between">
               <span>Current Balance :</span>
-              <span class="font-bold tabular-nums">{{ invoice.current_balance|abs_val|inr }} {% if invoice.current_balance >= 0 %}Dr{% else %}Cr{% endif %}</span>
+              <span class="font-bold tabular-nums">{{ invoice.current_balance|inr }}</span>
             </div>
           </div>
         </div>
@@ -155,6 +156,7 @@
         <div class="mt-4 text-center text-[11px] underline">This is a Computer Generated Invoice</div>
       </div>
     </div>
+  </div>
   </div>
 </div>
 

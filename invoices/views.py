@@ -1,3 +1,4 @@
+import re
 from datetime import date
 from decimal import Decimal
 from functools import wraps
@@ -108,11 +109,58 @@ def create_invoice(request):
     biz = BusinessSettings.get_solo()
     next_number = biz.preview_next_number()
     error = None
+    form_data = {
+        "invoice_date": timezone.localdate().isoformat(),
+        "due_date": "",
+        "customer_name": "",
+        "customer_address": "",
+        "customer_city": "",
+        "customer_phone": "",
+        "customer_gstin": "",
+        "gst_enabled": False,
+        "gst_rate": "18",
+        "previous_balance": "0",
+        "amount_paid": "0",
+        "declaration": biz.default_declaration,
+        "authorised_signatory": biz.authorised_signatory,
+        "notes": "",
+    }
+    posted_items = [
+        {
+            "description": "",
+            "quantity": "1",
+            "unit": "PCS",
+            "rate": "0",
+            "per": "PCS",
+            "discount_percent": "0",
+        }
+    ]
 
     if request.method == "POST":
         customer_name = (request.POST.get("customer_name") or "").strip()
+        customer_phone = (request.POST.get("customer_phone") or "").strip()
+        customer_gstin = (request.POST.get("customer_gstin") or "").strip().upper()
         invoice_date_str = (request.POST.get("invoice_date") or "").strip()
         due_date_str = (request.POST.get("due_date") or "").strip()
+
+        form_data = {
+            "invoice_date": invoice_date_str or timezone.localdate().isoformat(),
+            "due_date": due_date_str,
+            "customer_name": customer_name,
+            "customer_address": request.POST.get("customer_address") or "",
+            "customer_city": request.POST.get("customer_city") or "",
+            "customer_phone": customer_phone,
+            "customer_gstin": customer_gstin,
+            "gst_enabled": request.POST.get("gst_enabled") == "on",
+            "gst_rate": request.POST.get("gst_rate") or "18",
+            "previous_balance": request.POST.get("previous_balance") or "0",
+            "amount_paid": request.POST.get("amount_paid") or "0",
+            "declaration": request.POST.get("declaration") or biz.default_declaration,
+            "authorised_signatory": (
+                request.POST.get("authorised_signatory") or biz.authorised_signatory
+            ),
+            "notes": request.POST.get("notes") or "",
+        }
 
         descriptions = request.POST.getlist("item_description[]")
         quantities = request.POST.getlist("item_quantity[]")
@@ -121,15 +169,33 @@ def create_invoice(request):
         pers = request.POST.getlist("item_per[]")
         discounts = request.POST.getlist("item_discount[]")
 
+        posted_items = []
         items_data = []
         for i in range(len(descriptions)):
             desc = descriptions[i].strip()
+            q_raw = quantities[i] if i < len(quantities) else "1"
+            u_raw = (units[i] if i < len(units) else "PCS").strip().upper() or "PCS"
+            r_raw = rates[i] if i < len(rates) else "0"
+            p_raw = (pers[i] if i < len(pers) else u_raw).strip().upper() or u_raw
+            d_raw = discounts[i] if i < len(discounts) and discounts[i] else "0"
+
+            posted_items.append(
+                {
+                    "description": descriptions[i],
+                    "quantity": q_raw,
+                    "unit": u_raw,
+                    "rate": r_raw,
+                    "per": p_raw,
+                    "discount_percent": d_raw,
+                }
+            )
+
             if not desc:
                 continue
             try:
-                qty = round2(quantities[i] if i < len(quantities) else 0)
-                rate = round2(rates[i] if i < len(rates) else 0)
-                disc = round2(discounts[i] if i < len(discounts) and discounts[i] else 0)
+                qty = round2(q_raw)
+                rate = round2(r_raw)
+                disc = round2(d_raw)
             except Exception:
                 qty, rate, disc = Decimal("0.00"), Decimal("0.00"), Decimal("0.00")
 
@@ -143,22 +209,41 @@ def create_invoice(request):
                 error = f"Item #{len(items_data) + 1}: Discount % must be between 0 and 100."
                 break
 
-            unit = (units[i] if i < len(units) else "PCS").strip().upper() or "PCS"
-            per = (pers[i] if i < len(pers) else unit).strip().upper() or unit
             items_data.append(
                 {
                     "description": desc,
                     "quantity": qty,
-                    "unit": unit,
+                    "unit": u_raw,
                     "rate": rate,
-                    "per": per,
+                    "per": p_raw,
                     "discount_percent": disc,
                 }
             )
 
+        if not posted_items:
+            posted_items = [
+                {
+                    "description": "",
+                    "quantity": "1",
+                    "unit": "PCS",
+                    "rate": "0",
+                    "per": "PCS",
+                    "discount_percent": "0",
+                }
+            ]
+
         if not error:
             if not customer_name:
                 error = "Customer / Party Name is required."
+            elif customer_phone and not re.match(
+                r"^\d{10,15}$", re.sub(r"[\s+\-()]", "", customer_phone)
+            ):
+                error = "Please enter a valid 10–15 digit Phone / WhatsApp number (or leave it blank)."
+            elif customer_gstin and not re.match(
+                r"^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$",
+                customer_gstin,
+            ):
+                error = "Please enter a valid 15-character GSTIN or leave it blank."
             elif not items_data:
                 error = "Please add at least one item with a description."
 
@@ -175,27 +260,29 @@ def create_invoice(request):
                 except ValueError:
                     due_dt = None
 
-            gst_enabled = request.POST.get("gst_enabled") == "on"
-            gst_rate = round2(request.POST.get("gst_rate") or 0) if gst_enabled else Decimal("0.00")
-            prev_bal = round2(request.POST.get("previous_balance") or 0)
-            amt_paid = max(Decimal("0.00"), round2(request.POST.get("amount_paid") or 0))
+            gst_enabled = form_data["gst_enabled"]
+            gst_rate = (
+                round2(form_data["gst_rate"]) if gst_enabled else Decimal("0.00")
+            )
+            prev_bal = round2(form_data["previous_balance"])
+            amt_paid = max(Decimal("0.00"), round2(form_data["amount_paid"]))
 
             invoice = Invoice.create_atomic(
                 invoice_date=inv_date,
                 due_date=due_dt,
                 customer_name=customer_name,
-                customer_address=request.POST.get("customer_address") or "",
-                customer_city=request.POST.get("customer_city") or "",
-                customer_phone=request.POST.get("customer_phone") or "",
-                customer_gstin=request.POST.get("customer_gstin") or "",
+                customer_address=form_data["customer_address"],
+                customer_city=form_data["customer_city"],
+                customer_phone=customer_phone,
+                customer_gstin=customer_gstin,
                 items_data=items_data,
                 gst_enabled=gst_enabled,
                 gst_rate=gst_rate,
                 previous_balance=prev_bal,
                 amount_paid=amt_paid,
-                declaration=request.POST.get("declaration") or "",
-                authorised_signatory=request.POST.get("authorised_signatory") or "",
-                notes=request.POST.get("notes") or "",
+                declaration=form_data["declaration"],
+                authorised_signatory=form_data["authorised_signatory"],
+                notes=form_data["notes"],
                 created_by=request.user,
             )
             messages.success(
@@ -209,7 +296,8 @@ def create_invoice(request):
         {
             "biz": biz,
             "next_number": next_number,
-            "today": timezone.localdate().isoformat(),
+            "form_data": form_data,
+            "posted_items": posted_items,
             "error": error,
         },
     )

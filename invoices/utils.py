@@ -12,13 +12,33 @@ def round2(value) -> Decimal:
     return d.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
-def calculate_line_amount(quantity, rate, discount_percent=0) -> Decimal:
+def calculate_line_details(quantity, rate, discount_percent=0) -> dict[str, Decimal]:
     q = max(Decimal("0.00"), round2(quantity))
     r = max(Decimal("0.00"), round2(rate))
     d = min(Decimal("100.00"), max(Decimal("0.00"), round2(discount_percent)))
     gross = round2(q * r)
     discount = round2(gross * (d / Decimal("100.00")))
-    return round2(gross - discount)
+    net = max(Decimal("0.00"), round2(gross - discount))
+    return {
+        "gross_amount": gross,
+        "discount_amount": discount,
+        "net_amount": net,
+    }
+
+
+def calculate_line_amount(quantity, rate, discount_percent=0) -> Decimal:
+    return calculate_line_details(quantity, rate, discount_percent)["net_amount"]
+
+
+def get_compatible_unit(items) -> str | None:
+    units = []
+    for item in items:
+        u = item.unit if hasattr(item, "unit") else item.get("unit", "PCS")
+        units.append((u or "PCS").strip().upper())
+    if not units:
+        return None
+    first = units[0]
+    return first if all(u == first for u in units) else None
 
 
 def calculate_invoice_totals(
@@ -28,8 +48,9 @@ def calculate_invoice_totals(
     gst_rate=0,
     previous_balance=0,
     amount_paid=0,
-) -> dict[str, Decimal]:
+) -> dict:
     total_qty = Decimal("0.00")
+    total_discount = Decimal("0.00")
     subtotal = Decimal("0.00")
 
     for item in items:
@@ -37,8 +58,11 @@ def calculate_invoice_totals(
         rate = max(Decimal("0.00"), round2(item.get("rate", 0)))
         disc = max(Decimal("0.00"), round2(item.get("discount_percent", 0)))
         total_qty = round2(total_qty + qty)
-        subtotal = round2(subtotal + calculate_line_amount(qty, rate, disc))
+        line = calculate_line_details(qty, rate, disc)
+        total_discount = round2(total_discount + line["discount_amount"])
+        subtotal = round2(subtotal + line["net_amount"])
 
+    taxable_amount = subtotal
     rate_pct = max(Decimal("0.00"), round2(gst_rate)) if gst_enabled else Decimal("0.00")
     gst_amount = (
         round2(subtotal * (rate_pct / Decimal("100.00")))
@@ -51,8 +75,12 @@ def calculate_invoice_totals(
     current_balance = round2(prev + grand_total - paid)
 
     return {
+        "total_items": len(items),
         "total_quantity": total_qty,
+        "compatible_unit": get_compatible_unit(items),
+        "total_discount": total_discount,
         "subtotal": subtotal,
+        "taxable_amount": taxable_amount,
         "gst_amount": gst_amount,
         "grand_total": grand_total,
         "current_balance": current_balance,
@@ -414,9 +442,17 @@ def generate_invoice_pdf(invoice) -> bytes:
     pdf.set_xy(col_x[1], tot_y)
     pdf.cell(col_w[1] - 1.5, 4.5, "Total", align="R")
 
+    compatible_unit = get_compatible_unit(items)
     pdf.set_font("Noto", "B", 9)
     pdf.set_xy(col_x[2], tot_y)
-    pdf.cell(col_w[2] - 1, 4.5, format_number_in(invoice.total_quantity), align="R")
+    pdf.cell(
+        col_w[2] - 1,
+        4.5,
+        f"{format_number_in(invoice.total_quantity)} {compatible_unit}"
+        if compatible_unit
+        else "—",
+        align="R",
+    )
 
     pdf.set_xy(col_x[5], tot_y)
     pdf.cell(col_w[5] + col_w[6] - 1, 4.5, format_inr(invoice.grand_total), align="R")
@@ -469,11 +505,10 @@ def generate_invoice_pdf(invoice) -> bytes:
     pdf.set_xy(bal_x, bal_y)
     pdf.cell(35, 4.5, "Current Balance :")
     pdf.set_font("Noto", "B", 9)
-    bal_suffix = "Dr" if invoice.current_balance >= 0 else "Cr"
     pdf.cell(
         bal_w - 35,
         4.5,
-        f"{format_inr(abs(invoice.current_balance))} {bal_suffix}",
+        format_inr(invoice.current_balance),
         align="R",
     )
 

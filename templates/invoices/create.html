@@ -3,71 +3,87 @@
 
 {% block content %}
 <div class="mx-auto max-w-6xl space-y-5">
-  <div class="flex flex-wrap items-center justify-between gap-4">
-    <div>
-      <h1 class="text-2xl font-semibold tracking-tight text-stone-900">Create Invoice</h1>
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div class="min-w-0">
+      <h1 class="text-xl font-semibold tracking-tight text-stone-900 sm:text-2xl">Create Invoice</h1>
       <p class="mt-0.5 text-sm text-stone-500">Next server-assigned number: <span class="font-mono font-medium text-stone-800">{{ next_number }}</span></p>
+    </div>
+    <div class="inline-flex w-full rounded-md border border-stone-300 bg-white p-0.5 sm:w-auto">
+      <button type="button" id="tab-form-btn" class="min-h-[40px] flex-1 rounded bg-stone-900 px-3 py-1.5 text-sm font-medium text-white sm:flex-initial">Invoice Form</button>
+      <button type="button" id="tab-preview-btn" class="min-h-[40px] flex-1 rounded px-3 py-1.5 text-sm font-medium text-stone-700 hover:bg-stone-100 sm:flex-initial">Live A4 Preview</button>
     </div>
   </div>
 
   {% if error %}
-    <div class="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{{ error }}</div>
+    <div role="alert" class="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{{ error }}</div>
   {% endif %}
 
-  <form method="post" id="invoice-form" class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+  <!-- Live A4 Preview Panel -->
+  <div id="preview-panel" class="hidden space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-stone-200 bg-white px-4 py-3">
+      <p class="text-sm text-stone-600">Previewing A4 layout with current calculated values.</p>
+      <button type="button" id="preview-save-btn" class="min-h-[40px] rounded-md bg-stone-900 px-4 py-2 text-sm font-medium text-white hover:bg-stone-800">Save Invoice</button>
+    </div>
+    <div class="overflow-x-auto pb-4">
+      <div id="live-a4-sheet" class="mx-auto w-full min-w-[680px] max-w-[210mm] bg-white text-black shadow-sm ring-1 ring-stone-300" style="min-height:297mm;padding:12.7mm;font-family:Arial,Helvetica,sans-serif;"></div>
+    </div>
+  </div>
+
+  <!-- Form Panel -->
+  <form method="post" id="invoice-form" novalidate class="grid grid-cols-1 gap-6 lg:grid-cols-3">
     {% csrf_token %}
-    <div class="space-y-6 lg:col-span-2">
+    <div class="min-w-0 space-y-6 lg:col-span-2">
       <!-- A. Invoice Info -->
-      <section class="rounded-lg border border-stone-200 bg-white p-5">
+      <section class="rounded-lg border border-stone-200 bg-white p-4 sm:p-5">
         <h2 class="mb-4 border-b border-stone-100 pb-2 text-sm font-semibold uppercase tracking-wide text-stone-900">A. Invoice Information</h2>
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div>
             <label class="mb-1 block text-xs font-medium text-stone-600">Invoice Number</label>
-            <input type="text" readonly value="{{ next_number }}" class="w-full rounded-md border border-stone-200 bg-stone-50 px-3 py-2 font-mono text-sm text-stone-700" />
+            <input type="text" readonly value="{{ next_number }}" class="min-h-[40px] w-full rounded-md border border-stone-200 bg-stone-50 px-3 py-2 font-mono text-sm text-stone-700" />
           </div>
           <div>
-            <label class="mb-1 block text-xs font-medium text-stone-600">Invoice Date *</label>
-            <input type="date" name="invoice_date" required value="{{ today }}" class="w-full rounded-md border border-stone-300 px-3 py-2 text-sm" />
+            <label class="mb-1 block text-xs font-medium text-stone-600">Invoice Date <span class="text-red-600">*</span></label>
+            <input type="date" name="invoice_date" id="f-inv-date" required value="{{ form_data.invoice_date }}" class="min-h-[40px] w-full rounded-md border border-stone-300 px-3 py-2 text-sm" />
           </div>
           <div>
-            <label class="mb-1 block text-xs font-medium text-stone-600">Due Date (Optional)</label>
-            <input type="date" name="due_date" class="w-full rounded-md border border-stone-300 px-3 py-2 text-sm" />
+            <label class="mb-1 block text-xs font-medium text-stone-600">Due Date <span class="text-stone-400">(Optional)</span></label>
+            <input type="date" name="due_date" id="f-due-date" value="{{ form_data.due_date }}" class="min-h-[40px] w-full rounded-md border border-stone-300 px-3 py-2 text-sm" />
           </div>
         </div>
       </section>
 
       <!-- B. Customer Info -->
-      <section class="rounded-lg border border-stone-200 bg-white p-5">
+      <section class="rounded-lg border border-stone-200 bg-white p-4 sm:p-5">
         <h2 class="mb-4 border-b border-stone-100 pb-2 text-sm font-semibold uppercase tracking-wide text-stone-900">B. Customer / Party Information</h2>
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div class="sm:col-span-2">
-            <label class="mb-1 block text-xs font-medium text-stone-600">Customer / Party Name *</label>
-            <input type="text" name="customer_name" required placeholder="e.g. Principal MRM College" class="w-full rounded-md border border-stone-300 px-3 py-2 text-sm" />
+            <label class="mb-1 block text-xs font-medium text-stone-600">Customer / Party Name <span class="text-red-600">*</span></label>
+            <input type="text" name="customer_name" id="f-cust-name" required value="{{ form_data.customer_name }}" placeholder="e.g. Principal MRM College" class="min-h-[40px] w-full rounded-md border border-stone-300 px-3 py-2 text-sm" />
           </div>
           <div class="sm:col-span-2">
-            <label class="mb-1 block text-xs font-medium text-stone-600">Address</label>
-            <textarea name="customer_address" rows="2" class="w-full rounded-md border border-stone-300 px-3 py-2 text-sm"></textarea>
+            <label class="mb-1 block text-xs font-medium text-stone-600">Address <span class="text-stone-400">(Optional)</span></label>
+            <textarea name="customer_address" id="f-cust-addr" rows="2" class="w-full rounded-md border border-stone-300 px-3 py-2 text-sm">{{ form_data.customer_address }}</textarea>
           </div>
           <div>
-            <label class="mb-1 block text-xs font-medium text-stone-600">City</label>
-            <input type="text" name="customer_city" class="w-full rounded-md border border-stone-300 px-3 py-2 text-sm" />
+            <label class="mb-1 block text-xs font-medium text-stone-600">City <span class="text-stone-400">(Optional)</span></label>
+            <input type="text" name="customer_city" id="f-cust-city" value="{{ form_data.customer_city }}" class="min-h-[40px] w-full rounded-md border border-stone-300 px-3 py-2 text-sm" />
           </div>
           <div>
-            <label class="mb-1 block text-xs font-medium text-stone-600">Phone / WhatsApp Number</label>
-            <input type="tel" name="customer_phone" class="w-full rounded-md border border-stone-300 px-3 py-2 text-sm" />
+            <label class="mb-1 block text-xs font-medium text-stone-600">Phone / WhatsApp <span class="text-stone-400">(Optional)</span></label>
+            <input type="tel" name="customer_phone" id="f-cust-phone" value="{{ form_data.customer_phone }}" placeholder="10-digit mobile number" class="min-h-[40px] w-full rounded-md border border-stone-300 px-3 py-2 text-sm" />
           </div>
-          <div>
-            <label class="mb-1 block text-xs font-medium text-stone-600">GSTIN (Optional)</label>
-            <input type="text" name="customer_gstin" class="w-full rounded-md border border-stone-300 px-3 py-2 font-mono text-sm uppercase" />
+          <div class="sm:col-span-2">
+            <label class="mb-1 block text-xs font-medium text-stone-600">GSTIN <span class="text-stone-400">(Optional)</span></label>
+            <input type="text" name="customer_gstin" id="f-cust-gstin" maxlength="15" value="{{ form_data.customer_gstin }}" placeholder="15-character GSTIN" class="min-h-[40px] w-full rounded-md border border-stone-300 px-3 py-2 font-mono text-sm uppercase" />
           </div>
         </div>
       </section>
 
       <!-- C. Items -->
-      <section class="rounded-lg border border-stone-200 bg-white p-5">
-        <div class="mb-4 flex items-center justify-between border-b border-stone-100 pb-2">
+      <section class="rounded-lg border border-stone-200 bg-white p-4 sm:p-5">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-2">
           <h2 class="text-sm font-semibold uppercase tracking-wide text-stone-900">C. Product / Service Details</h2>
-          <button type="button" id="add-item-btn" class="rounded-md border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-800 hover:bg-stone-50">+ Add Item</button>
+          <button type="button" id="add-item-btn" class="min-h-[36px] rounded-md border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-800 hover:bg-stone-50">+ Add Item</button>
         </div>
 
         <datalist id="unit-options">
@@ -77,61 +93,67 @@
         </datalist>
 
         <div id="items-container" class="space-y-4">
-          <div class="item-row rounded-md border border-stone-200 bg-stone-50/50 p-3.5">
-            <div class="mb-2 flex items-center justify-between">
-              <span class="item-label text-xs font-semibold text-stone-500">Item #1</span>
-              <button type="button" class="remove-item-btn text-xs text-stone-500 hover:text-red-700">Remove</button>
+          {% for item in posted_items %}
+            <div class="item-row rounded-md border border-stone-200 bg-stone-50/50 p-3.5">
+              <div class="mb-2.5 flex items-center justify-between gap-2">
+                <span class="item-label text-xs font-semibold text-stone-600">Item #{{ forloop.counter }}</span>
+                <div class="flex items-center gap-3">
+                  <button type="button" class="clear-item-btn min-h-[28px] text-xs text-stone-500 hover:text-stone-900">Clear</button>
+                  <button type="button" class="remove-item-btn min-h-[28px] text-xs text-stone-500 hover:text-red-700">Remove</button>
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-3 sm:grid-cols-12">
+                <div class="col-span-2 sm:col-span-12">
+                  <label class="mb-1 block text-xs font-medium text-stone-600">Description of Goods <span class="text-red-600">*</span></label>
+                  <textarea name="item_description[]" rows="2" required class="item-desc w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm">{{ item.description }}</textarea>
+                </div>
+                <div class="col-span-1 sm:col-span-2">
+                  <label class="mb-1 block text-xs font-medium text-stone-600">Quantity <span class="text-red-600">*</span></label>
+                  <input type="number" name="item_quantity[]" step="0.01" min="0.01" value="{{ item.quantity }}" required class="item-qty min-h-[40px] w-full rounded-md border border-stone-300 bg-white px-2.5 py-1.5 text-sm tabular-nums" />
+                </div>
+                <div class="col-span-1 sm:col-span-2">
+                  <label class="mb-1 block text-xs font-medium text-stone-600">Unit</label>
+                  <input type="text" name="item_unit[]" list="unit-options" value="{{ item.unit }}" class="item-unit min-h-[40px] w-full rounded-md border border-stone-300 bg-white px-2.5 py-1.5 text-sm uppercase" />
+                </div>
+                <div class="col-span-1 sm:col-span-3">
+                  <label class="mb-1 block text-xs font-medium text-stone-600">Rate (₹) <span class="text-red-600">*</span></label>
+                  <input type="number" name="item_rate[]" step="0.01" min="0" value="{{ item.rate }}" required class="item-rate min-h-[40px] w-full rounded-md border border-stone-300 bg-white px-2.5 py-1.5 text-sm tabular-nums" />
+                </div>
+                <div class="col-span-1 sm:col-span-2">
+                  <label class="mb-1 block text-xs font-medium text-stone-600">Per</label>
+                  <input type="text" name="item_per[]" value="{{ item.per }}" class="item-per min-h-[40px] w-full rounded-md border border-stone-300 bg-white px-2.5 py-1.5 text-sm uppercase" />
+                </div>
+                <div class="col-span-1 sm:col-span-1">
+                  <label class="mb-1 block text-xs font-medium text-stone-600">Disc %</label>
+                  <input type="number" name="item_discount[]" step="0.01" min="0" max="100" value="{{ item.discount_percent }}" class="item-disc min-h-[40px] w-full rounded-md border border-stone-300 bg-white px-2 py-1.5 text-sm tabular-nums" />
+                </div>
+                <div class="col-span-1 sm:col-span-2">
+                  <label class="mb-1 block text-xs font-medium text-stone-600">Net Amount</label>
+                  <input type="text" readonly tabindex="-1" value="₹ 0.00" class="item-amount min-h-[40px] w-full rounded-md border border-stone-200 bg-stone-100 px-2.5 py-1.5 text-right text-sm font-semibold tabular-nums" />
+                </div>
+              </div>
+              <div class="item-breakdown mt-2 hidden flex-wrap justify-end gap-x-4 gap-y-1 text-[11px] text-stone-500 tabular-nums"></div>
             </div>
-            <div class="grid grid-cols-1 gap-3 sm:grid-cols-12">
-              <div class="sm:col-span-12">
-                <label class="mb-1 block text-xs font-medium text-stone-600">Description of Goods *</label>
-                <textarea name="item_description[]" rows="2" required class="w-full rounded-md border border-stone-300 bg-white px-3 py-1.5 text-sm"></textarea>
-              </div>
-              <div class="sm:col-span-2">
-                <label class="mb-1 block text-xs font-medium text-stone-600">Quantity *</label>
-                <input type="number" name="item_quantity[]" step="0.01" min="0.01" value="1" required class="item-qty w-full rounded-md border border-stone-300 bg-white px-2.5 py-1.5 text-sm tabular-nums" />
-              </div>
-              <div class="sm:col-span-2">
-                <label class="mb-1 block text-xs font-medium text-stone-600">Unit</label>
-                <input type="text" name="item_unit[]" list="unit-options" value="PCS" class="item-unit w-full rounded-md border border-stone-300 bg-white px-2.5 py-1.5 text-sm uppercase" />
-              </div>
-              <div class="sm:col-span-3">
-                <label class="mb-1 block text-xs font-medium text-stone-600">Rate (₹) *</label>
-                <input type="number" name="item_rate[]" step="0.01" min="0" value="0" required class="item-rate w-full rounded-md border border-stone-300 bg-white px-2.5 py-1.5 text-sm tabular-nums" />
-              </div>
-              <div class="sm:col-span-2">
-                <label class="mb-1 block text-xs font-medium text-stone-600">Per</label>
-                <input type="text" name="item_per[]" value="PCS" class="item-per w-full rounded-md border border-stone-300 bg-white px-2.5 py-1.5 text-sm uppercase" />
-              </div>
-              <div class="sm:col-span-1">
-                <label class="mb-1 block text-xs font-medium text-stone-600">Disc %</label>
-                <input type="number" name="item_discount[]" step="0.01" min="0" max="100" value="0" class="item-disc w-full rounded-md border border-stone-300 bg-white px-2 py-1.5 text-sm tabular-nums" />
-              </div>
-              <div class="sm:col-span-2">
-                <label class="mb-1 block text-xs font-medium text-stone-600">Amount</label>
-                <div class="item-amount rounded-md border border-stone-200 bg-stone-100 px-2.5 py-1.5 text-right text-sm font-semibold tabular-nums">₹ 0.00</div>
-              </div>
-            </div>
-          </div>
+          {% endfor %}
         </div>
       </section>
 
       <!-- E. Additional Info -->
-      <section class="rounded-lg border border-stone-200 bg-white p-5">
+      <section class="rounded-lg border border-stone-200 bg-white p-4 sm:p-5">
         <h2 class="mb-4 border-b border-stone-100 pb-2 text-sm font-semibold uppercase tracking-wide text-stone-900">E. Additional Information</h2>
         <div class="space-y-4">
           <div>
             <label class="mb-1 block text-xs font-medium text-stone-600">Declaration</label>
-            <textarea name="declaration" rows="2" class="w-full rounded-md border border-stone-300 px-3 py-2 text-sm">{{ biz.default_declaration }}</textarea>
+            <textarea name="declaration" id="f-declaration" rows="2" class="w-full rounded-md border border-stone-300 px-3 py-2 text-sm">{{ form_data.declaration }}</textarea>
           </div>
           <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label class="mb-1 block text-xs font-medium text-stone-600">Authorised Signatory</label>
-              <input type="text" name="authorised_signatory" value="{{ biz.authorised_signatory }}" class="w-full rounded-md border border-stone-300 px-3 py-2 text-sm" />
+              <input type="text" name="authorised_signatory" id="f-signatory" value="{{ form_data.authorised_signatory }}" class="min-h-[40px] w-full rounded-md border border-stone-300 px-3 py-2 text-sm" />
             </div>
             <div>
-              <label class="mb-1 block text-xs font-medium text-stone-600">Notes (Optional)</label>
-              <input type="text" name="notes" class="w-full rounded-md border border-stone-300 px-3 py-2 text-sm" />
+              <label class="mb-1 block text-xs font-medium text-stone-600">Notes <span class="text-stone-400">(Optional)</span></label>
+              <input type="text" name="notes" id="f-notes" value="{{ form_data.notes }}" class="min-h-[40px] w-full rounded-md border border-stone-300 px-3 py-2 text-sm" />
             </div>
           </div>
         </div>
@@ -139,26 +161,38 @@
     </div>
 
     <!-- D. Summary -->
-    <div>
-      <section class="sticky top-6 rounded-lg border border-stone-200 bg-white p-5 space-y-3 text-sm">
+    <div class="min-w-0">
+      <section class="rounded-lg border border-stone-200 bg-white p-4 sm:p-5 space-y-2.5 text-sm lg:sticky lg:top-6">
         <h2 class="border-b border-stone-100 pb-2 text-sm font-semibold uppercase tracking-wide text-stone-900">D. Invoice Summary</h2>
         <div class="flex justify-between text-stone-600">
+          <span>Total Items</span>
+          <span id="sum-items" class="font-medium tabular-nums text-stone-900">1</span>
+        </div>
+        <div id="sum-qty-row" class="flex justify-between text-stone-600">
           <span>Total Quantity</span>
-          <span id="sum-qty" class="font-medium tabular-nums text-stone-900">1.00</span>
+          <span id="sum-qty" class="font-medium tabular-nums text-stone-900">1.00 PCS</span>
         </div>
         <div class="flex justify-between text-stone-600">
           <span>Subtotal</span>
           <span id="sum-subtotal" class="font-medium tabular-nums text-stone-900">₹ 0.00</span>
         </div>
+        <div class="flex justify-between text-stone-600">
+          <span>Total Discount</span>
+          <span id="sum-discount" class="font-medium tabular-nums text-stone-900">₹ 0.00</span>
+        </div>
+        <div class="flex justify-between text-stone-600">
+          <span>Taxable Amount</span>
+          <span id="sum-taxable" class="font-medium tabular-nums text-stone-900">₹ 0.00</span>
+        </div>
         <div class="rounded-md border border-stone-200 bg-stone-50 p-3 space-y-2">
           <label class="flex cursor-pointer items-center justify-between">
             <span class="text-xs font-medium text-stone-700">Enable GST / Tax</span>
-            <input type="checkbox" name="gst_enabled" id="gst-enabled" class="h-4 w-4" />
+            <input type="checkbox" name="gst_enabled" id="gst-enabled" {% if form_data.gst_enabled %}checked{% endif %} class="h-4 w-4" />
           </label>
           <div id="gst-box" class="hidden space-y-2">
             <div class="flex items-center justify-between gap-2">
               <span class="text-xs text-stone-600">GST Rate (%)</span>
-              <input type="number" name="gst_rate" id="gst-rate" step="0.01" min="0" max="100" value="18" class="w-24 rounded border border-stone-300 bg-white px-2 py-1 text-right text-sm tabular-nums" />
+              <input type="number" name="gst_rate" id="gst-rate" step="0.01" min="0" max="100" value="{{ form_data.gst_rate }}" class="w-24 rounded border border-stone-300 bg-white px-2 py-1 text-right text-sm tabular-nums" />
             </div>
             <div class="flex justify-between text-xs text-stone-600">
               <span>GST Amount</span>
@@ -166,25 +200,27 @@
             </div>
           </div>
         </div>
-        <div class="flex justify-between border-t border-stone-200 pt-3 text-base font-semibold text-stone-900">
+        <div class="flex justify-between border-t border-stone-200 pt-3 text-base font-bold text-stone-900">
           <span>Grand Total</span>
           <span id="sum-grand" class="tabular-nums">₹ 0.00</span>
         </div>
+        <div id="sum-words" class="rounded bg-stone-50 px-2.5 py-2 text-xs text-stone-700">INR Zero Only</div>
         <div class="space-y-3 border-t border-stone-200 pt-3">
           <div>
             <label class="mb-1 block text-xs font-medium text-stone-600">Previous Balance (₹)</label>
-            <input type="number" name="previous_balance" id="prev-bal" step="0.01" value="0" class="w-full rounded-md border border-stone-300 px-3 py-1.5 text-right text-sm tabular-nums" />
+            <input type="number" name="previous_balance" id="prev-bal" step="0.01" value="{{ form_data.previous_balance }}" class="min-h-[40px] w-full rounded-md border border-stone-300 px-3 py-1.5 text-right text-sm tabular-nums" />
           </div>
           <div>
             <label class="mb-1 block text-xs font-medium text-stone-600">Amount Paid (₹)</label>
-            <input type="number" name="amount_paid" id="amt-paid" step="0.01" min="0" value="0" class="w-full rounded-md border border-stone-300 px-3 py-1.5 text-right text-sm tabular-nums" />
+            <input type="number" name="amount_paid" id="amt-paid" step="0.01" min="0" value="{{ form_data.amount_paid }}" class="min-h-[40px] w-full rounded-md border border-stone-300 px-3 py-1.5 text-right text-sm tabular-nums" />
           </div>
-          <div class="flex justify-between border-t border-stone-200 pt-2.5 font-semibold text-stone-900">
+          <div class="flex justify-between rounded-md bg-stone-900 px-3 py-2.5 text-base font-bold text-white">
             <span>Current Balance</span>
-            <span id="sum-balance" class="tabular-nums">₹ 0.00 Dr</span>
+            <span id="sum-balance" class="tabular-nums">₹ 0.00</span>
           </div>
         </div>
-        <button type="submit" id="save-btn" class="mt-4 w-full rounded-md bg-stone-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-stone-800">Save Invoice</button>
+        <button type="button" id="open-preview-btn" class="mt-2 min-h-[42px] w-full rounded-md border border-stone-300 bg-white px-4 py-2.5 text-sm font-medium text-stone-800 hover:bg-stone-50">Preview A4 Invoice</button>
+        <button type="submit" id="save-btn" class="min-h-[42px] w-full rounded-md bg-stone-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-stone-800">Save Invoice</button>
       </section>
     </div>
   </form>
@@ -201,76 +237,258 @@
   const amtPaidEl = document.getElementById("amt-paid");
   const form = document.getElementById("invoice-form");
   const saveBtn = document.getElementById("save-btn");
+  const previewPanel = document.getElementById("preview-panel");
+  const tabFormBtn = document.getElementById("tab-form-btn");
+  const tabPreviewBtn = document.getElementById("tab-preview-btn");
+  const openPreviewBtn = document.getElementById("open-preview-btn");
+  const previewSaveBtn = document.getElementById("preview-save-btn");
 
   const inFmt = new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const r2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
-  const fmtINR = (n) => (n < 0 ? "-₹ " + inFmt.format(Math.abs(r2(n))) : "₹ " + inFmt.format(r2(n)));
+  const toPaise = (n) => Math.round(((Number.isFinite(Number(n)) ? Number(n) : 0) + Number.EPSILON) * 100);
+  const fromPaise = (p) => Math.round(p) / 100;
+  const fmtNum = (n) => inFmt.format(fromPaise(toPaise(n)));
+  const fmtINR = (n) => (n < 0 ? "-₹ " + fmtNum(Math.abs(n)) : "₹ " + fmtNum(n));
 
-  function recalc() {
-    let totalQty = 0;
-    let subtotal = 0;
+  const ONES = ["","One","Two","Three","Four","Five","Six","Seven","Eight","Nine","Ten","Eleven","Twelve","Thirteen","Fourteen","Fifteen","Sixteen","Seventeen","Eighteen","Nineteen"];
+  const TENS = ["","","Twenty","Thirty","Forty","Fifty","Sixty","Seventy","Eighty","Ninety"];
+  const twoD = (n) => n === 0 ? "" : (n < 20 ? ONES[n] : (TENS[Math.floor(n/10)] + (n%10 ? " " + ONES[n%10] : "")));
+  const threeD = (n) => {
+    const h = Math.floor(n/100), r = n%100;
+    return [h ? ONES[h] + " Hundred" : "", r ? twoD(r) : ""].filter(Boolean).join(" ");
+  };
+  function wordsINR(amount) {
+    const abs = Math.abs(fromPaise(toPaise(amount)));
+    const rupees = Math.floor(abs), paise = Math.round((abs - rupees) * 100);
+    if (rupees === 0 && paise === 0) return "INR Zero Only";
+    function conv(n) {
+      if (!n) return "";
+      const c = Math.floor(n/10000000), l = Math.floor((n%10000000)/100000), t = Math.floor((n%100000)/1000), r = n%1000;
+      return [c ? conv(c) + " Crore" : "", l ? twoD(l) + " Lakh" : "", t ? twoD(t) + " Thousand" : "", r ? threeD(r) : ""].filter(Boolean).join(" ").trim();
+    }
+    const rw = rupees > 0 ? conv(rupees) : "Zero";
+    const pref = amount < 0 ? "INR Minus" : "INR";
+    return paise > 0 ? `${pref} ${rw} and ${twoD(paise)} Paise Only` : `${pref} ${rw} Only`;
+  }
+
+  function computeAll() {
+    let totalQty = 0, subtotalP = 0, discountP = 0;
     const rows = container.querySelectorAll(".item-row");
+    const units = [];
+    const parsedItems = [];
+
     rows.forEach((row, idx) => {
       row.querySelector(".item-label").textContent = "Item #" + (idx + 1);
-      const q = Math.max(0, parseFloat(row.querySelector(".item-qty").value) || 0);
-      const r = Math.max(0, parseFloat(row.querySelector(".item-rate").value) || 0);
-      const d = Math.min(100, Math.max(0, parseFloat(row.querySelector(".item-disc").value) || 0));
-      const gross = r2(q * r);
-      const amt = r2(gross - r2(gross * (d / 100)));
-      row.querySelector(".item-amount").textContent = fmtINR(amt);
-      totalQty = r2(totalQty + q);
-      subtotal = r2(subtotal + amt);
+      const qEl = row.querySelector(".item-qty");
+      const rEl = row.querySelector(".item-rate");
+      const dEl = row.querySelector(".item-disc");
+      let q = parseFloat(qEl.value); if (!Number.isFinite(q) || q < 0) q = 0;
+      let r = parseFloat(rEl.value); if (!Number.isFinite(r) || r < 0) r = 0;
+      let d = parseFloat(dEl.value); if (!Number.isFinite(d) || d < 0) d = 0; if (d > 100) d = 100;
+
+      const grossP = Math.round(q * toPaise(r));
+      const discP = Math.round((grossP * d) / 100);
+      const netP = Math.max(0, grossP - discP);
+
+      row.querySelector(".item-amount").value = fmtINR(fromPaise(netP));
+      const bd = row.querySelector(".item-breakdown");
+      if (discP > 0) {
+        bd.classList.remove("hidden");
+        bd.classList.add("flex");
+        bd.innerHTML = `<span>Gross: ${fmtINR(fromPaise(grossP))}</span><span>Discount: -${fmtINR(fromPaise(discP))}</span><span class="font-medium text-stone-800">Net: ${fmtINR(fromPaise(netP))}</span>`;
+      } else {
+        bd.classList.add("hidden");
+        bd.classList.remove("flex");
+      }
+
+      const unit = (row.querySelector(".item-unit").value || "PCS").trim().toUpperCase();
+      const per = (row.querySelector(".item-per").value || unit).trim().toUpperCase();
+      units.push(unit);
+      totalQty = Math.round((totalQty + q + Number.EPSILON) * 100) / 100;
+      discountP += discP;
+      subtotalP += netP;
+
+      parsedItems.push({
+        desc: row.querySelector(".item-desc").value || "—",
+        qty: q, unit, rate: r, per, disc: d, net: fromPaise(netP)
+      });
     });
 
+    const compatUnit = units.length && units.every((u) => u === units[0]) ? units[0] : null;
     const gstOn = gstCheck.checked;
     gstBox.classList.toggle("hidden", !gstOn);
-    const gstRate = gstOn ? Math.max(0, parseFloat(gstRateEl.value) || 0) : 0;
-    const gstAmt = gstOn ? r2(subtotal * (gstRate / 100)) : 0;
-    const grand = r2(subtotal + gstAmt);
-    const prev = r2(parseFloat(prevBalEl.value) || 0);
-    const paid = Math.max(0, r2(parseFloat(amtPaidEl.value) || 0));
-    const bal = r2(prev + grand - paid);
+    let gstRate = parseFloat(gstRateEl.value); if (!Number.isFinite(gstRate) || gstRate < 0) gstRate = 0;
+    const gstP = gstOn ? Math.round((subtotalP * gstRate) / 100) : 0;
+    const grandP = subtotalP + gstP;
+    const prevP = toPaise(prevBalEl.value);
+    const paidP = Math.max(0, toPaise(amtPaidEl.value));
+    const balP = prevP + grandP - paidP;
 
-    document.getElementById("sum-qty").textContent = totalQty.toFixed(2);
-    document.getElementById("sum-subtotal").textContent = fmtINR(subtotal);
-    document.getElementById("sum-gst").textContent = fmtINR(gstAmt);
-    document.getElementById("sum-grand").textContent = fmtINR(grand);
-    document.getElementById("sum-balance").textContent = fmtINR(Math.abs(bal)) + (bal >= 0 ? " Dr" : " Cr");
+    document.getElementById("sum-items").textContent = String(rows.length);
+    const qtyRow = document.getElementById("sum-qty-row");
+    if (compatUnit) {
+      qtyRow.classList.remove("hidden");
+      document.getElementById("sum-qty").textContent = `${fmtNum(totalQty)} ${compatUnit}`;
+    } else {
+      qtyRow.classList.add("hidden");
+    }
+    document.getElementById("sum-subtotal").textContent = fmtINR(fromPaise(subtotalP));
+    document.getElementById("sum-discount").textContent = fmtINR(fromPaise(discountP));
+    document.getElementById("sum-taxable").textContent = fmtINR(fromPaise(subtotalP));
+    document.getElementById("sum-gst").textContent = fmtINR(fromPaise(gstP));
+    document.getElementById("sum-grand").textContent = fmtINR(fromPaise(grandP));
+    document.getElementById("sum-words").textContent = wordsINR(fromPaise(grandP));
+    document.getElementById("sum-balance").textContent = fmtINR(fromPaise(balP));
+
+    return {
+      parsedItems, compatUnit, totalQty,
+      subtotal: fromPaise(subtotalP), totalDiscount: fromPaise(discountP),
+      gstOn, gstRate, gstAmt: fromPaise(gstP), grand: fromPaise(grandP),
+      prev: fromPaise(prevP), paid: fromPaise(paidP), bal: fromPaise(balP)
+    };
   }
+
+  function esc(s) {
+    return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  }
+
+  function renderPreview() {
+    const s = computeAll();
+    const sheet = document.getElementById("live-a4-sheet");
+    const invDate = document.getElementById("f-inv-date").value;
+    const custName = document.getElementById("f-cust-name").value || "Customer / Party Name";
+    const custAddr = document.getElementById("f-cust-addr").value;
+    const custCity = document.getElementById("f-cust-city").value;
+    const decl = document.getElementById("f-declaration").value;
+    const sig = document.getElementById("f-signatory").value || "Authorised Signatory";
+
+    const rowsHtml = s.parsedItems.map((it, i) => `
+      <tr class="align-top">
+        <td class="border-r border-black px-1 py-1.5 text-center">${i+1}</td>
+        <td class="border-r border-black px-2 py-1.5 font-bold whitespace-pre-wrap">${esc(it.desc)}</td>
+        <td class="border-r border-black px-2 py-1.5 text-right font-bold tabular-nums">${fmtNum(it.qty)} ${esc(it.unit)}</td>
+        <td class="border-r border-black px-2 py-1.5 text-right tabular-nums">${fmtNum(it.rate)}</td>
+        <td class="border-r border-black px-1 py-1.5 text-center">${esc(it.per)}</td>
+        <td class="border-r border-black px-1 py-1.5 text-right tabular-nums">${it.disc > 0 ? fmtNum(it.disc)+"%" : ""}</td>
+        <td class="px-2 py-1.5 text-right font-bold tabular-nums">${fmtNum(it.net)}</td>
+      </tr>`).join("");
+
+    sheet.innerHTML = `
+      <div class="flex min-h-[271mm] flex-col justify-between text-[12px] leading-snug text-black">
+        <div class="flex flex-1 flex-col">
+          <div class="flex justify-between text-[12.5px]">
+            <div>Invoice No. <strong>{{ next_number|escapejs }}</strong></div>
+            <div>Dated <strong>${esc(invDate)}</strong></div>
+          </div>
+          <div class="mt-3 text-center"><h1 class="text-[18px] font-bold uppercase">{{ biz.business_name|default:"SUDAMA ENTERPRISES"|escapejs }}</h1></div>
+          <div class="mt-3 flex justify-center">
+            <div class="flex w-full max-w-[360px] gap-2">
+              <span class="shrink-0">Party :</span>
+              <div><div class="font-bold uppercase">${esc(custName)}</div>${custAddr ? `<div class="uppercase">${esc(custAddr)}</div>` : ""}${custCity ? `<div class="underline uppercase">${esc(custCity)}</div>` : ""}</div>
+            </div>
+          </div>
+          <div class="mt-4 flex flex-1 flex-col border border-black">
+            <table class="w-full flex-1 border-collapse text-[11.5px]">
+              <thead><tr class="border-b border-black text-center">
+                <th class="w-[42px] border-r border-black px-1 py-1.5 font-normal">Sl<br/>No.</th>
+                <th class="border-r border-black px-2 py-1.5 font-normal">Description of Goods</th>
+                <th class="w-[92px] border-r border-black px-2 py-1.5 font-normal">Quantity</th>
+                <th class="w-[78px] border-r border-black px-2 py-1.5 font-normal">Rate</th>
+                <th class="w-[50px] border-r border-black px-1 py-1.5 font-normal">per</th>
+                <th class="w-[52px] border-r border-black px-1 py-1.5 font-normal">Disc. %</th>
+                <th class="w-[88px] px-2 py-1.5 font-normal">Amount</th>
+              </tr></thead>
+              <tbody>${rowsHtml}<tr class="h-full"><td class="border-r border-black"></td><td class="border-r border-black"></td><td class="border-r border-black"></td><td class="border-r border-black"></td><td class="border-r border-black"></td><td class="border-r border-black"></td><td></td></tr></tbody>
+              <tfoot><tr class="border-t border-black font-bold">
+                <td class="border-r border-black px-1 py-1.5"></td>
+                <td class="border-r border-black px-2 py-1.5 text-right font-normal">Total</td>
+                <td class="border-r border-black px-2 py-1.5 text-right tabular-nums">${s.compatUnit ? fmtNum(s.totalQty)+" "+esc(s.compatUnit) : "—"}</td>
+                <td class="border-r border-black"></td><td class="border-r border-black"></td>
+                <td colspan="2" class="px-2 py-1.5 text-right tabular-nums">${fmtINR(s.grand)}</td>
+              </tr></tfoot>
+            </table>
+          </div>
+        </div>
+        <div class="mt-2">
+          <div class="flex justify-between text-[11px]"><span>Amount Chargeable (in words)</span><span class="italic">E. &amp; O.E</span></div>
+          <div class="mt-0.5 flex justify-between gap-4">
+            <div class="max-w-[54%] font-bold">${esc(wordsINR(s.grand))}</div>
+            <div class="w-[42%] text-[11.5px]">
+              <div class="flex justify-between"><span>Previous Balance:</span><span>${s.prev !== 0 ? fmtINR(s.prev) : ""}</span></div>
+              ${s.paid > 0 ? `<div class="flex justify-between"><span>Amount Paid:</span><span>${fmtINR(s.paid)}</span></div>` : ""}
+              <div class="flex justify-between"><span>Current Balance :</span><span class="font-bold">${fmtINR(s.bal)}</span></div>
+            </div>
+          </div>
+          <div class="mt-5 flex items-end justify-between gap-6">
+            <div class="max-w-[55%] text-[10.5px]"><div class="underline">Declaration</div><p class="mt-0.5">${esc(decl)}</p></div>
+            <div class="text-right text-[11.5px]"><div class="font-bold">for {{ biz.business_name|default:"SUDAMA ENTERPRISES"|escapejs }}</div><div class="mt-8 text-[11px]">${esc(sig)}</div></div>
+          </div>
+          <div class="mt-4 text-center text-[11px] underline">This is a Computer Generated Invoice</div>
+        </div>
+      </div>`;
+  }
+
+  function showTab(mode) {
+    if (mode === "preview") {
+      renderPreview();
+      form.classList.add("hidden");
+      previewPanel.classList.remove("hidden");
+      tabPreviewBtn.className = "min-h-[40px] flex-1 rounded bg-stone-900 px-3 py-1.5 text-sm font-medium text-white sm:flex-initial";
+      tabFormBtn.className = "min-h-[40px] flex-1 rounded px-3 py-1.5 text-sm font-medium text-stone-700 hover:bg-stone-100 sm:flex-initial";
+    } else {
+      previewPanel.classList.add("hidden");
+      form.classList.remove("hidden");
+      tabFormBtn.className = "min-h-[40px] flex-1 rounded bg-stone-900 px-3 py-1.5 text-sm font-medium text-white sm:flex-initial";
+      tabPreviewBtn.className = "min-h-[40px] flex-1 rounded px-3 py-1.5 text-sm font-medium text-stone-700 hover:bg-stone-100 sm:flex-initial";
+    }
+  }
+
+  tabFormBtn.addEventListener("click", () => showTab("form"));
+  tabPreviewBtn.addEventListener("click", () => showTab("preview"));
+  openPreviewBtn.addEventListener("click", () => showTab("preview"));
+  previewSaveBtn.addEventListener("click", () => form.requestSubmit());
 
   addBtn.addEventListener("click", function() {
     const first = container.querySelector(".item-row");
     const clone = first.cloneNode(true);
-    clone.querySelector("textarea").value = "";
+    clone.querySelector(".item-desc").value = "";
     clone.querySelector(".item-qty").value = "1";
     clone.querySelector(".item-unit").value = "PCS";
     clone.querySelector(".item-rate").value = "0";
     clone.querySelector(".item-per").value = "PCS";
     clone.querySelector(".item-disc").value = "0";
     container.appendChild(clone);
-    recalc();
+    computeAll();
   });
 
   container.addEventListener("click", function(e) {
-    if (e.target.classList.contains("remove-item-btn")) {
+    if (e.target.classList.contains("clear-item-btn")) {
+      const row = e.target.closest(".item-row");
+      row.querySelector(".item-desc").value = "";
+      row.querySelector(".item-qty").value = "1";
+      row.querySelector(".item-unit").value = "PCS";
+      row.querySelector(".item-rate").value = "0";
+      row.querySelector(".item-per").value = "PCS";
+      row.querySelector(".item-disc").value = "0";
+      computeAll();
+    } else if (e.target.classList.contains("remove-item-btn")) {
       const rows = container.querySelectorAll(".item-row");
       if (rows.length > 1) {
         e.target.closest(".item-row").remove();
-        recalc();
+        computeAll();
       }
     }
   });
 
-  container.addEventListener("input", recalc);
-  [gstCheck, gstRateEl, prevBalEl, amtPaidEl].forEach((el) => el.addEventListener("input", recalc));
-  gstCheck.addEventListener("change", recalc);
+  container.addEventListener("input", computeAll);
+  [gstCheck, gstRateEl, prevBalEl, amtPaidEl].forEach((el) => el.addEventListener("input", computeAll));
+  gstCheck.addEventListener("change", computeAll);
 
   form.addEventListener("submit", function() {
     saveBtn.disabled = true;
     saveBtn.textContent = "Saving Invoice...";
   });
 
-  recalc();
+  computeAll();
 })();
 </script>
 {% endblock %}

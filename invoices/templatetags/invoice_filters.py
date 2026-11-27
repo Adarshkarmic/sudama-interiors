@@ -35,3 +35,14 @@ def abs_val(value):
         return abs(value)
     except TypeError:
         return value
+
+
+@register.filter
+def compatible_unit(items):
+    units = []
+    for item in items:
+        units.append((getattr(item, "unit", "") or "PCS").strip().upper())
+    if not units:
+        return ""
+    first = units[0]
+    return first if all(u == first for u in units) else ""

@@ -14,7 +14,7 @@
     }
   </style>
 </head>
-<body class="min-h-screen bg-stone-100 text-stone-900 antialiased">
+<body class="min-h-screen overflow-x-hidden bg-stone-100 text-stone-900 antialiased">
   <div class="flex min-h-screen print:block print:bg-white">
     <!-- Desktop Sidebar -->
     <aside class="no-print hidden w-64 shrink-0 border-r border-stone-200 bg-white lg:block">
@@ -43,19 +43,42 @@
 
     <!-- Main Column -->
     <div class="flex min-w-0 flex-1 flex-col">
-      <header class="no-print flex items-center justify-between border-b border-stone-200 bg-white px-4 py-3 lg:hidden">
-        <span class="text-sm font-semibold text-stone-900">SUDAMA ENTERPRISES</span>
-        <div class="flex items-center gap-3 text-xs font-medium">
-          <a href="{% url 'invoices:dashboard' %}" class="text-stone-700">Dashboard</a>
-          <a href="{% url 'invoices:create' %}" class="text-stone-700">New</a>
-          <a href="{% url 'invoices:list' %}" class="text-stone-700">Invoices</a>
-          <a href="{% url 'invoices:settings' %}" class="text-stone-700">Settings</a>
-          <form method="post" action="{% url 'invoices:logout' %}" class="inline">
-            {% csrf_token %}
-            <button type="submit" class="text-red-700">Logout</button>
-          </form>
-        </div>
+      <!-- Mobile Header -->
+      <header class="no-print sticky top-0 z-30 flex items-center justify-between border-b border-stone-200 bg-white px-4 py-3 lg:hidden">
+        <span class="truncate text-sm font-semibold text-stone-900">SUDAMA ENTERPRISES</span>
+        <button type="button" id="mobile-menu-btn" aria-label="Open navigation" class="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-md border border-stone-200 px-2.5 text-sm font-medium text-stone-700 hover:bg-stone-100">
+          Menu
+        </button>
       </header>
+
+      <!-- Mobile Drawer -->
+      <div id="mobile-drawer" class="no-print fixed inset-0 z-40 hidden lg:hidden">
+        <div id="mobile-backdrop" class="fixed inset-0 bg-black/30"></div>
+        <aside class="relative z-50 flex h-full w-64 flex-col justify-between bg-white shadow-lg">
+          <div>
+            <div class="flex items-center justify-between border-b border-stone-200 px-5 py-4">
+              <div>
+                <div class="text-sm font-semibold text-stone-900">SUDAMA ENTERPRISES</div>
+                <div class="text-xs text-stone-500">Invoice Management</div>
+              </div>
+              <button type="button" id="mobile-close-btn" aria-label="Close navigation" class="rounded border border-stone-200 px-2 py-1 text-xs text-stone-600">✕</button>
+            </div>
+            <nav class="space-y-1 px-3 py-4 text-sm font-medium">
+              <a href="{% url 'invoices:dashboard' %}" class="block rounded-md px-3 py-2.5 {% if request.resolver_match.url_name == 'dashboard' %}bg-stone-900 text-white{% else %}text-stone-700 hover:bg-stone-100{% endif %}">Dashboard</a>
+              <a href="{% url 'invoices:create' %}" class="block rounded-md px-3 py-2.5 {% if request.resolver_match.url_name == 'create' %}bg-stone-900 text-white{% else %}text-stone-700 hover:bg-stone-100{% endif %}">Create Invoice</a>
+              <a href="{% url 'invoices:list' %}" class="block rounded-md px-3 py-2.5 {% if request.resolver_match.url_name == 'list' or request.resolver_match.url_name == 'detail' %}bg-stone-900 text-white{% else %}text-stone-700 hover:bg-stone-100{% endif %}">All Invoices</a>
+              <a href="{% url 'invoices:settings' %}" class="block rounded-md px-3 py-2.5 {% if request.resolver_match.url_name == 'settings' %}bg-stone-900 text-white{% else %}text-stone-700 hover:bg-stone-100{% endif %}">Business Settings</a>
+            </nav>
+          </div>
+          <div class="border-t border-stone-200 p-3">
+            <div class="mb-2 px-3 text-xs text-stone-500">{{ request.user.username }}</div>
+            <form method="post" action="{% url 'invoices:logout' %}">
+              {% csrf_token %}
+              <button type="submit" class="w-full rounded-md px-3 py-2.5 text-left text-sm font-medium text-red-700 hover:bg-stone-100">Logout</button>
+            </form>
+          </div>
+        </aside>
+      </div>
 
       <main class="flex-1 p-4 sm:p-6 lg:p-8 print:p-0">
         {% if messages %}
@@ -69,5 +92,17 @@
       </main>
     </div>
   </div>
+  <script>
+    (function() {
+      var btn = document.getElementById("mobile-menu-btn");
+      var closeBtn = document.getElementById("mobile-close-btn");
+      var backdrop = document.getElementById("mobile-backdrop");
+      var drawer = document.getElementById("mobile-drawer");
+      if (!btn || !drawer) return;
+      btn.addEventListener("click", function() { drawer.classList.remove("hidden"); });
+      if (closeBtn) closeBtn.addEventListener("click", function() { drawer.classList.add("hidden"); });
+      if (backdrop) backdrop.addEventListener("click", function() { drawer.classList.add("hidden"); });
+    })();
+  </script>
 </body>
 </html>
