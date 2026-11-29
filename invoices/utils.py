@@ -1,4 +1,4 @@
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from pathlib import Path
 from fpdf import FPDF
 
@@ -8,8 +8,13 @@ FONT_DIR = Path(__file__).resolve().parent / "fonts"
 def round2(value) -> Decimal:
     if value is None or value == "":
         return Decimal("0.00")
-    d = Decimal(str(value))
-    return d.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    try:
+        d = Decimal(str(value).strip())
+        if not d.is_finite():
+            return Decimal("0.00")
+        return d.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    except (InvalidOperation, ValueError, TypeError):
+        return Decimal("0.00")
 
 
 def calculate_line_details(quantity, rate, discount_percent=0) -> dict[str, Decimal]:

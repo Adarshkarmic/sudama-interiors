@@ -208,10 +208,13 @@
         const waUrl = waPhone
           ? "https://wa.me/" + waPhone + "?text=" + encodeURIComponent(text)
           : "https://wa.me/?text=" + encodeURIComponent(text);
-        window.open(waUrl, "_blank", "noopener,noreferrer");
+        const popup = window.open(waUrl, "_blank", "noopener,noreferrer");
 
-        notice.textContent = 'Direct PDF attachment is not supported by this browser. "' + filename + '" has been downloaded—please attach it manually in WhatsApp.';
+        notice.innerHTML = 'Direct PDF attachment is not supported by this browser. "' + filename + '" has been downloaded—please attach it manually in WhatsApp. <a href="' + waUrl + '" target="_blank" rel="noopener noreferrer" class="ml-2 font-semibold underline text-emerald-800">Open WhatsApp &rarr;</a>';
         notice.classList.remove("hidden");
+        if (!popup) {
+          window.location.href = waUrl;
+        }
       }
     } catch (err) {
       if (err && err.name !== "AbortError") {

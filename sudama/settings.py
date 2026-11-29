@@ -112,6 +112,7 @@ elif os.environ.get('VERCEL') == '1':
             'NAME': db_path,
         }
     }
+    SESSION_ENGINE = 'django.contrib.sessions.backends.signed_cookies'
 else:
     DATABASES = {
         'default': {
