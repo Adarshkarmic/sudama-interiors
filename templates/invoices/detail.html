@@ -82,7 +82,7 @@
               {% for item in invoice.items.all %}
                 <tr class="align-top">
                   <td class="border-r border-black px-1 py-1.5 text-center">{{ forloop.counter }}</td>
-                  <td class="border-r border-black px-2 py-1.5 font-bold whitespace-pre-wrap">{{ item.description }}</td>
+                  <td class="border-r border-black px-2 py-1.5 font-bold whitespace-pre-wrap">{{ item.description }}{% if item.description_of_work %}<div class="mt-0.5 text-[10.5px] font-normal text-neutral-800 whitespace-pre-wrap">{{ item.description_of_work }}</div>{% endif %}</td>
                   <td class="border-r border-black px-2 py-1.5 text-right font-bold tabular-nums">{{ item.quantity|num_in }} {{ item.unit }}</td>
                   <td class="border-r border-black px-2 py-1.5 text-right tabular-nums">{{ item.rate|num_in }}</td>
                   <td class="border-r border-black px-1 py-1.5 text-center">{{ item.per }}</td>

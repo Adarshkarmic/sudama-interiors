@@ -208,6 +208,7 @@ class Invoice(models.Model):
                         invoice=invoice,
                         sort_order=idx,
                         description=item["description"].strip(),
+                        description_of_work=(item.get("description_of_work") or "").strip(),
                         quantity=qty,
                         unit=unit,
                         rate=rate,
@@ -226,6 +227,7 @@ class InvoiceItem(models.Model):
     )
     sort_order = models.PositiveIntegerField(default=1)
     description = models.TextField()
+    description_of_work = models.TextField(blank=True, default="")
     quantity = models.DecimalField(max_digits=14, decimal_places=2)
     unit = models.CharField(max_length=20, default="PCS")
     rate = models.DecimalField(max_digits=14, decimal_places=2)

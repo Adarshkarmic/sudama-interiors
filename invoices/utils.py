@@ -398,7 +398,17 @@ def generate_invoice_pdf(invoice) -> bytes:
     for idx, item in enumerate(items, start=1):
         pdf.set_font("Noto", "B", 8.8)
         lines = pdf.multi_cell(col_w[1] - 2, 4.2, item.description, dry_run=True, output="LINES")
-        row_h = max(6.0, len(lines) * 4.2 + 2.0)
+        work_text = (getattr(item, "description_of_work", "") or "").strip()
+        work_lines = []
+        if work_text:
+            pdf.set_font("Noto", "", 8.0)
+            work_lines = pdf.multi_cell(
+                col_w[1] - 2, 3.8, work_text, dry_run=True, output="LINES"
+            )
+        row_h = max(
+            6.0,
+            len(lines) * 4.2 + (len(work_lines) * 3.8 + 1.0 if work_lines else 0.0) + 2.0,
+        )
 
         if cur_y + row_h > max_page_bottom:
             draw_verticals(table_body_start, max_page_bottom)
@@ -414,6 +424,10 @@ def generate_invoice_pdf(invoice) -> bytes:
         pdf.set_font("Noto", "B", 8.8)
         pdf.set_xy(col_x[1] + 1, cur_y)
         pdf.multi_cell(col_w[1] - 2, 4.2, item.description, align="L")
+        if work_text:
+            pdf.set_font("Noto", "", 8.0)
+            pdf.set_xy(col_x[1] + 1, pdf.get_y() + 0.5)
+            pdf.multi_cell(col_w[1] - 2, 3.8, work_text, align="L")
 
         pdf.set_xy(col_x[2], cur_y)
         pdf.cell(

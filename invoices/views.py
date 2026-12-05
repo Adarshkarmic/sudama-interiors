@@ -128,6 +128,7 @@ def create_invoice(request):
     posted_items = [
         {
             "description": "",
+            "description_of_work": "",
             "quantity": "1",
             "unit": "PCS",
             "rate": "0",
@@ -163,6 +164,7 @@ def create_invoice(request):
         }
 
         descriptions = request.POST.getlist("item_description[]")
+        work_descriptions = request.POST.getlist("item_work_description[]")
         quantities = request.POST.getlist("item_quantity[]")
         units = request.POST.getlist("item_unit[]")
         rates = request.POST.getlist("item_rate[]")
@@ -173,6 +175,9 @@ def create_invoice(request):
         items_data = []
         for i in range(len(descriptions)):
             desc = descriptions[i].strip()
+            work_desc = (
+                work_descriptions[i] if i < len(work_descriptions) else ""
+            ).strip()
             q_raw = quantities[i] if i < len(quantities) else "1"
             u_raw = (units[i] if i < len(units) else "PCS").strip().upper() or "PCS"
             r_raw = rates[i] if i < len(rates) else "0"
@@ -182,6 +187,7 @@ def create_invoice(request):
             posted_items.append(
                 {
                     "description": descriptions[i],
+                    "description_of_work": work_desc,
                     "quantity": q_raw,
                     "unit": u_raw,
                     "rate": r_raw,
@@ -212,6 +218,7 @@ def create_invoice(request):
             items_data.append(
                 {
                     "description": desc,
+                    "description_of_work": work_desc,
                     "quantity": qty,
                     "unit": u_raw,
                     "rate": rate,
@@ -224,6 +231,7 @@ def create_invoice(request):
             posted_items = [
                 {
                     "description": "",
+                    "description_of_work": "",
                     "quantity": "1",
                     "unit": "PCS",
                     "rate": "0",

@@ -75,6 +75,7 @@ class BillingFlowTests(TestCase):
                 "invoice_date": date(2026, 10, 22).isoformat(),
                 "customer_name": "QA Test Party",
                 "item_description[]": ["Item 1", "Item 2"],
+                "item_work_description[]": ["Sliding frame installation", ""],
                 "item_quantity[]": ["10", "5"],
                 "item_unit[]": ["PCS", "PCS"],
                 "item_rate[]": ["200", "100"],
@@ -90,9 +91,10 @@ class BillingFlowTests(TestCase):
         self.assertEqual(inv.grand_total, Decimal("2300.00"))
         self.assertEqual(inv.current_balance, Decimal("1800.00"))
 
-        # Detail page should not contain Dr/Cr suffix
+        # Detail page should include optional description of work and not contain Dr/Cr suffix
         res_detail = self.client.get(reverse("invoices:detail", args=[inv.pk]))
         self.assertEqual(res_detail.status_code, 200)
+        self.assertContains(res_detail, "Sliding frame installation")
         self.assertNotContains(res_detail, "1,800.00 Dr")
 
         # Download PDF

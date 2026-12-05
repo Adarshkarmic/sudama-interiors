@@ -108,6 +108,10 @@
                   <label class="mb-1 block text-xs font-medium text-stone-600">Description of Goods <span class="text-red-600">*</span></label>
                   <textarea name="item_description[]" rows="2" required class="item-desc w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm">{{ item.description }}</textarea>
                 </div>
+                <div class="col-span-2 sm:col-span-12">
+                  <label class="mb-1 block text-xs font-medium text-stone-600">Description of Work <span class="text-stone-400">(Optional)</span></label>
+                  <textarea name="item_work_description[]" rows="1" placeholder="Optional work details..." class="item-work-desc w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm">{{ item.description_of_work }}</textarea>
+                </div>
                 <div class="col-span-1 sm:col-span-2">
                   <label class="mb-1 block text-xs font-medium text-stone-600">Quantity <span class="text-red-600">*</span></label>
                   <input type="number" name="item_quantity[]" step="0.01" min="0.01" value="{{ item.quantity }}" required class="item-qty min-h-[40px] w-full rounded-md border border-stone-300 bg-white px-2.5 py-1.5 text-sm tabular-nums" />
@@ -311,6 +315,7 @@
 
       parsedItems.push({
         desc: row.querySelector(".item-desc").value || "—",
+        workDesc: (row.querySelector(".item-work-desc")?.value || "").trim(),
         qty: q, unit, rate: r, per, disc: d, net: fromPaise(netP)
       });
     });
@@ -366,7 +371,7 @@
     const rowsHtml = s.parsedItems.map((it, i) => `
       <tr class="align-top">
         <td class="border-r border-black px-1 py-1.5 text-center">${i+1}</td>
-        <td class="border-r border-black px-2 py-1.5 font-bold whitespace-pre-wrap">${esc(it.desc)}</td>
+        <td class="border-r border-black px-2 py-1.5 font-bold whitespace-pre-wrap">${esc(it.desc)}${it.workDesc ? `<div class="mt-0.5 text-[10.5px] font-normal text-neutral-800 whitespace-pre-wrap">${esc(it.workDesc)}</div>` : ""}</td>
         <td class="border-r border-black px-2 py-1.5 text-right font-bold tabular-nums">${fmtNum(it.qty)} ${esc(it.unit)}</td>
         <td class="border-r border-black px-2 py-1.5 text-right tabular-nums">${fmtNum(it.rate)}</td>
         <td class="border-r border-black px-1 py-1.5 text-center">${esc(it.per)}</td>
@@ -516,6 +521,7 @@
     const first = container.querySelector(".item-row");
     const clone = first.cloneNode(true);
     clone.querySelector(".item-desc").value = "";
+    if (clone.querySelector(".item-work-desc")) clone.querySelector(".item-work-desc").value = "";
     clone.querySelector(".item-qty").value = "1";
     clone.querySelector(".item-unit").value = "PCS";
     clone.querySelector(".item-rate").value = "0";
@@ -529,6 +535,7 @@
     if (e.target.classList.contains("clear-item-btn")) {
       const row = e.target.closest(".item-row");
       row.querySelector(".item-desc").value = "";
+      if (row.querySelector(".item-work-desc")) row.querySelector(".item-work-desc").value = "";
       row.querySelector(".item-qty").value = "1";
       row.querySelector(".item-unit").value = "PCS";
       row.querySelector(".item-rate").value = "0";
